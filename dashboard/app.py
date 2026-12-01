@@ -164,7 +164,7 @@ def render_sidebar_controls(
 
     st.sidebar.divider()
     st.sidebar.subheader("⚙️ Automatización ETL")
-    if st.sidebar.button("🔄 Re-ejecutar ETL", use_container_width=True, key="btn_rerun_etl"):
+    if st.sidebar.button("🔄 Re-ejecutar ETL", width="stretch", key="btn_rerun_etl"):
         with st.sidebar:
             with st.spinner("Ejecutando extracción y validación de grano desde MySQL..."):
                 try:
@@ -273,7 +273,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             color_discrete_sequence=["#2563EB", "#10B981"],
         )
         fig_rec.update_traces(textposition="inside", textinfo="percent+label")
-        st.plotly_chart(fig_rec, use_container_width=True)
+        st.plotly_chart(fig_rec, width="stretch")
 
     with right:
         gasto_p99 = float(df_clients["gasto_total"].quantile(0.99)) if total_clientes > 10 else float(df_clients["gasto_total"].max())
@@ -287,7 +287,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             color_discrete_sequence=["#0EA5E9"],
         )
         fig_hist.update_layout(yaxis_title="Número de clientes")
-        st.plotly_chart(fig_hist, use_container_width=True)
+        st.plotly_chart(fig_hist, width="stretch")
 
 
 def render_geography_tab(df_orders: pd.DataFrame) -> None:
@@ -328,7 +328,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
                 "pct_retraso": "% Retraso",
             },
         )
-        st.plotly_chart(fig_states, use_container_width=True)
+        st.plotly_chart(fig_states, width="stretch")
 
     with col_map:
         map_df = state_summary.copy()
@@ -365,7 +365,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             lataxis_range=[-34, 6],
             lonaxis_range=[-75, -32],
         )
-        st.plotly_chart(fig_map, use_container_width=True)
+        st.plotly_chart(fig_map, width="stretch")
 
     city_summary = (
         df_orders.groupby(["customer_city", "customer_state"], as_index=False)
@@ -383,7 +383,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         labels={"facturacion": "Facturación (R$)", "ciudad_uf": "Ciudad (UF)"},
         color_discrete_sequence=["#1D4ED8"],
     )
-    st.plotly_chart(fig_cities, use_container_width=True)
+    st.plotly_chart(fig_cities, width="stretch")
 
 
 def render_time_tab(df_orders: pd.DataFrame) -> None:
@@ -433,7 +433,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
     )
     fig_trend.update_yaxes(title_text="Facturación (R$)", secondary_y=False)
     fig_trend.update_yaxes(title_text="Pedidos", secondary_y=True)
-    st.plotly_chart(fig_trend, use_container_width=True)
+    st.plotly_chart(fig_trend, width="stretch")
 
     if delivered_only.empty:
         st.info("No hay pedidos entregados con fechas completas para calcular retrasos mensuales.")
@@ -480,7 +480,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
     )
     fig_delay.update_yaxes(title_text="% Retraso", secondary_y=False)
     fig_delay.update_yaxes(title_text="Días de entrega reales", secondary_y=True)
-    st.plotly_chart(fig_delay, use_container_width=True)
+    st.plotly_chart(fig_delay, width="stretch")
 
 
 def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.DataFrame) -> None:
@@ -520,7 +520,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     "review_score_medio": "Reseña media",
                 },
             )
-            st.plotly_chart(fig_cat, use_container_width=True)
+            st.plotly_chart(fig_cat, width="stretch")
 
     with col_sel:
         if df_sellers.empty:
@@ -544,7 +544,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     "pct_entregas_retraso": "% Retraso",
                 },
             )
-            st.plotly_chart(fig_sel, use_container_width=True)
+            st.plotly_chart(fig_sel, width="stretch")
 
     if not df_sellers.empty:
         active_sellers = df_sellers[df_sellers["num_pedidos"] >= 5].dropna(subset=["pct_entregas_retraso"])
@@ -564,7 +564,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     "review_score_medio": "Reseña media",
                 },
             )
-            st.plotly_chart(fig_scatter, use_container_width=True)
+            st.plotly_chart(fig_scatter, width="stretch")
 
 
 def render_summary_table_tab(
@@ -617,7 +617,7 @@ def render_summary_table_tab(
         summary_df = df_orders.sort_values("order_purchase_timestamp", ascending=False).head(5000).copy()
         file_name = "olist_detalle_pedidos_filtrado.csv"
 
-    st.dataframe(summary_df, use_container_width=True, hide_index=True)
+    st.dataframe(summary_df, width="stretch", hide_index=True)
     st.download_button(
         label="⬇️ Descargar tabla en CSV",
         data=summary_df.to_csv(index=False).encode("utf-8"),

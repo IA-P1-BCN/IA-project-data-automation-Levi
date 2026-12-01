@@ -1,0 +1,446 @@
+"""Suite de pruebas QA end-to-end para contratos SQL, grano del ETL y Dashboard."""
+
+from __future__ import annotations
+
+import os
+import re
+import tempfile
+import unittest
+from pathlib import Path
+from unittest.mock import MagicMock, patch
+
+import pandas as pd
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+from main import main as cli_main
+from src.config import DatabaseConfig, get_config
+from src.olist_ETL import (
+    DATASET_SPECS,
+    GrainValidationError,
+    export_datasets_atomically,
+    run_etl,
+    transform_dataset,
+    validate_dataset_grain,
+    validate_financial_reconciliation,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+
+def _strip_sql_comments(sql_text: str) -> str:
+    """Elimina comentarios de línea '--' para validar referencias reales a tablas."""
+    return "\n".join(line for line in sql_text.splitlines() if not line.lstrip().startswith("--"))
+
+
+def _build_synthetic_datasets() -> tuple[dict[str, pd.DataFrame], dict[str, float | int]]:
+    """Genera 4 datasets consistentes que simulan pedidos multi-ítem, multi-pago y multi-reseña."""
+    controls: dict[str, float | int] = {
+        "total_orders": 3,
+        "total_payments": 480.00,
+        "total_items": 4,
+        "total_items_price": 430.00,
+        "total_customers_unique": 2,
+        "total_products": 3,
+        "total_sellers": 2,
+    }
+
+    entregas = pd.DataFrame(
+        [
+            {
+                "order_id": "ord-1",
+                "customer_unique_id": "cust-u-1",
+                "customer_city": "sao paulo",
+                "customer_state": "SP",
+                "order_status": "delivered",
+                "order_purchase_timestamp": "2018-03-10 10:00:00",
+                "anio_compra": 2018,
+                "mes_compra": "2018-03",
+                "order_delivered_customer_date": "2018-03-18 12:00:00",
+                "order_estimated_delivery_date": "2018-03-20 00:00:00",
+                "dias_entrega_real": 8.08,
+                "dias_entrega_estimada": 9.58,
+                "dias_retraso": -1.50,
+                "es_retraso": 0,
+                "num_items": 2,
+                "importe_productos": 150.00,
+                "importe_flete": 20.00,
+                "num_pagos": 2,
+                "total_pagado": 170.00,
+                "metodo_pago_principal": "credit_card",
+                "max_cuotas": 3,
+                "num_reviews": 2,
+                "review_score_medio": 4.5,
+            },
+            {
+                "order_id": "ord-2",
+                "customer_unique_id": "cust-u-2",
+                "customer_city": "rio de janeiro",
+                "customer_state": "RJ",
+                "order_status": "delivered",
+                "order_purchase_timestamp": "2018-04-05 14:00:00",
+                "anio_compra": 2018,
+                "mes_compra": "2018-04",
+                "order_delivered_customer_date": "2018-04-22 09:00:00",
+                "order_estimated_delivery_date": "2018-04-18 00:00:00",
+                "dias_entrega_real": 16.79,
+                "dias_entrega_estimada": 12.42,
+                "dias_retraso": 4.38,
+                "es_retraso": 1,
+                "num_items": 1,
+                "importe_productos": 200.00,
+                "importe_flete": 20.00,
+                "num_pagos": 1,
+                "total_pagado": 220.00,
+                "metodo_pago_principal": "boleto",
+                "max_cuotas": 1,
+                "num_reviews": 1,
+                "review_score_medio": 3.0,
+            },
+            {
+                "order_id": "ord-3",
+                "customer_unique_id": "cust-u-1",
+                "customer_city": "campinas",
+                "customer_state": "SP",
+                "order_status": "canceled",
+                "order_purchase_timestamp": "2018-05-01 09:00:00",
+                "anio_compra": 2018,
+                "mes_compra": "2018-05",
+                "order_delivered_customer_date": None,
+                "order_estimated_delivery_date": "2018-05-15 00:00:00",
+                "dias_entrega_real": None,
+                "dias_entrega_estimada": 13.63,
+                "dias_retraso": None,
+                "es_retraso": 0,
+                "num_items": 1,
+                "importe_productos": 80.00,
+                "importe_flete": 10.00,
+                "num_pagos": 1,
+                "total_pagado": 90.00,
+                "metodo_pago_principal": "credit_card",
+                "max_cuotas": 2,
+                "num_reviews": 1,
+                "review_score_medio": 2.0,
+            },
+        ]
+    )
+
+    clientes = pd.DataFrame(
+        [
+            {
+                "customer_unique_id": "cust-u-1",
+                "customer_city": "campinas",
+                "customer_state": "SP",
+                "num_pedidos": 2,
+                "es_cliente_recurrente": 1,
+                "total_items": 3,
+                "gasto_total": 260.00,
+                "ticket_medio": 130.00,
+                "primera_compra": "2018-03-10 10:00:00",
+                "ultima_compra": "2018-05-01 09:00:00",
+                "anio_primera_compra": 2018,
+                "dias_vida_cliente": 52,
+                "review_score_medio": 3.25,
+            },
+            {
+                "customer_unique_id": "cust-u-2",
+                "customer_city": "rio de janeiro",
+                "customer_state": "RJ",
+                "num_pedidos": 1,
+                "es_cliente_recurrente": 0,
+                "total_items": 1,
+                "gasto_total": 220.00,
+                "ticket_medio": 220.00,
+                "primera_compra": "2018-04-05 14:00:00",
+                "ultima_compra": "2018-04-05 14:00:00",
+                "anio_primera_compra": 2018,
+                "dias_vida_cliente": 0,
+                "review_score_medio": 3.0,
+            },
+        ]
+    )
+
+    productos = pd.DataFrame(
+        [
+            {
+                "product_id": "prod-1",
+                "categoria_pt": "informatica_acessorios",
+                "categoria_en": "computers_accessories",
+                "product_weight_g": 450.0,
+                "product_photos_qty": 2.0,
+                "unidades_vendidas": 2,
+                "num_pedidos": 2,
+                "ingresos_productos": 180.00,
+                "ingresos_flete": 20.00,
+                "ingresos_brutos": 200.00,
+                "precio_medio": 90.00,
+                "review_score_medio": 3.25,
+            },
+            {
+                "product_id": "prod-2",
+                "categoria_pt": "cama_mesa_banho",
+                "categoria_en": "bed_bath_table",
+                "product_weight_g": 800.0,
+                "product_photos_qty": 1.0,
+                "unidades_vendidas": 1,
+                "num_pedidos": 1,
+                "ingresos_productos": 50.00,
+                "ingresos_flete": 10.00,
+                "ingresos_brutos": 60.00,
+                "precio_medio": 50.00,
+                "review_score_medio": 4.5,
+            },
+            {
+                "product_id": "prod-3",
+                "categoria_pt": "esporte_lazer",
+                "categoria_en": "sports_leisure",
+                "product_weight_g": 1200.0,
+                "product_photos_qty": 3.0,
+                "unidades_vendidas": 1,
+                "num_pedidos": 1,
+                "ingresos_productos": 200.00,
+                "ingresos_flete": 20.00,
+                "ingresos_brutos": 220.00,
+                "precio_medio": 200.00,
+                "review_score_medio": 3.0,
+            },
+        ]
+    )
+
+    vendedores = pd.DataFrame(
+        [
+            {
+                "seller_id": "sell-1",
+                "seller_city": "sao paulo",
+                "seller_state": "SP",
+                "num_pedidos": 2,
+                "unidades_vendidas": 3,
+                "num_productos_distintos": 2,
+                "ingresos_productos": 230.00,
+                "ingresos_flete": 30.00,
+                "ingresos_totales": 260.00,
+                "precio_medio_item": 76.67,
+                "pct_entregas_retraso": 0.0,
+                "review_score_medio": 3.25,
+                "primera_venta": "2018-03-10 10:00:00",
+                "ultima_venta": "2018-05-01 09:00:00",
+            },
+            {
+                "seller_id": "sell-2",
+                "seller_city": "curitiba",
+                "seller_state": "PR",
+                "num_pedidos": 1,
+                "unidades_vendidas": 1,
+                "num_productos_distintos": 1,
+                "ingresos_productos": 200.00,
+                "ingresos_flete": 20.00,
+                "ingresos_totales": 220.00,
+                "precio_medio_item": 200.00,
+                "pct_entregas_retraso": 100.0,
+                "review_score_medio": 3.0,
+                "primera_venta": "2018-04-05 14:00:00",
+                "ultima_venta": "2018-04-05 14:00:00",
+            },
+        ]
+    )
+
+    raw_datasets = {
+        "entregas_retrasos": entregas,
+        "clientes_actividad": clientes,
+        "catalogo_productos": productos,
+        "vendedores": vendedores,
+    }
+    transformed = {name: transform_dataset(name, df) for name, df in raw_datasets.items()}
+    return transformed, controls
+
+
+class TestSqlContracts(unittest.TestCase):
+    """Valida que las 4 consultas SQL respeten los contratos y CTEs sin trampa del grano."""
+
+    def test_sql_files_use_ctes_and_match_contract_columns(self) -> None:
+        queries_dir = PROJECT_ROOT / "queries"
+        for name, spec in DATASET_SPECS.items():
+            sql_path = queries_dir / spec.sql_file
+            self.assertTrue(sql_path.exists(), f"Falta archivo SQL: {sql_path}")
+            raw_sql = sql_path.read_text(encoding="utf-8")
+            executable_sql = _strip_sql_comments(raw_sql)
+
+            self.assertRegex(executable_sql, r"(?i)\bWITH\b", f"{spec.sql_file} debe usar CTEs")
+            for col in spec.expected_columns:
+                self.assertIn(col, executable_sql, f"Falta columna '{col}' en {spec.sql_file}")
+
+            if name in ("catalogo_productos", "vendedores"):
+                self.assertIsNone(
+                    re.search(r"(?i)\border_payments\b", executable_sql),
+                    f"{spec.sql_file} NO debe cruzar con order_payments",
+                )
+
+
+class TestConfigSecurity(unittest.TestCase):
+    """Verifica validación de entorno y protección de credenciales en logs/repr."""
+
+    def test_missing_env_raises_clear_error_and_password_hidden_in_repr(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            empty_env = Path(tmp_dir) / ".env"
+            empty_env.write_text("", encoding="utf-8")
+            cleaned_env = {k: v for k, v in os.environ.items() if not k.startswith("DB_")}
+            with patch.dict(os.environ, cleaned_env, clear=True):
+                with self.assertRaises(ValueError) as ctx:
+                    get_config(env_path=empty_env)
+                self.assertIn(".env.example", str(ctx.exception))
+
+        cfg = DatabaseConfig(
+            host="localhost",
+            port=3306,
+            user="root",
+            password="super_secret_password",
+            database="olist",
+            output_dir=PROJECT_ROOT / "output",
+            queries_dir=PROJECT_ROOT / "queries",
+        )
+        self.assertNotIn("super_secret_password", repr(cfg))
+
+
+class TestGrainAndReconciliation(unittest.TestCase):
+    """Comprueba validación automática del grano, trampa del 26% y exportación atómica."""
+
+    def test_valid_datasets_pass_grain_and_reconciliation(self) -> None:
+        datasets, controls = _build_synthetic_datasets()
+        for name, spec in DATASET_SPECS.items():
+            grain_res = validate_dataset_grain(name, datasets[name], spec.pk_col, spec.expected_columns)
+            self.assertEqual(grain_res["duplicate_pks"], 0)
+
+        rec = validate_financial_reconciliation(datasets, controls)
+        self.assertEqual(rec["entregas_retrasos"]["diff"], 0.0)
+        self.assertEqual(rec["clientes_actividad"]["diff"], 0.0)
+        self.assertEqual(rec["catalogo_productos"]["diff"], 0.0)
+        self.assertEqual(rec["vendedores"]["diff"], 0.0)
+
+    def test_grain_trap_duplicate_pk_raises_error(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        dup_orders = pd.concat([datasets["entregas_retrasos"], datasets["entregas_retrasos"].iloc[[0]]], ignore_index=True)
+        with self.assertRaises(GrainValidationError):
+            validate_dataset_grain(
+                "entregas_retrasos",
+                dup_orders,
+                "order_id",
+                DATASET_SPECS["entregas_retrasos"].expected_columns,
+            )
+
+    def test_grain_trap_revenue_inflation_raises_error_and_protects_output(self) -> None:
+        datasets, controls = _build_synthetic_datasets()
+        # Simula inflación ~26% por JOIN sin pre-agregación
+        datasets["entregas_retrasos"].loc[0, "total_pagado"] = (
+            datasets["entregas_retrasos"].loc[0, "total_pagado"] + 124.80
+        )
+        with self.assertRaises(GrainValidationError):
+            validate_financial_reconciliation(datasets, controls)
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            cfg = DatabaseConfig(
+                host="localhost",
+                port=3306,
+                user="root",
+                password="pwd",
+                database="olist",
+                output_dir=output_dir,
+                queries_dir=PROJECT_ROOT / "queries",
+            )
+            fake_engine = MagicMock()
+            fake_engine.connect.return_value.__enter__.return_value = MagicMock()
+
+            inflated_raw = _build_synthetic_datasets()[0]
+            inflated_raw["entregas_retrasos"].loc[0, "total_pagado"] += 124.80
+            ordered_frames = [inflated_raw[name] for name in DATASET_SPECS]
+
+            with (
+                patch("src.olist_ETL.fetch_control_totals", return_value=controls),
+                patch("src.olist_ETL.pd.read_sql_query", side_effect=ordered_frames),
+            ):
+                with self.assertRaises(GrainValidationError):
+                    run_etl(config=cfg, engine=fake_engine)
+
+            self.assertEqual(list(output_dir.glob("*.csv")), [])
+
+    def test_run_etl_and_main_success(self) -> None:
+        datasets, controls = _build_synthetic_datasets()
+        ordered_frames = [datasets[name] for name in DATASET_SPECS]
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            cfg = DatabaseConfig(
+                host="localhost",
+                port=3306,
+                user="root",
+                password="pwd",
+                database="olist",
+                output_dir=output_dir,
+                queries_dir=PROJECT_ROOT / "queries",
+            )
+            fake_engine = MagicMock()
+            fake_engine.connect.return_value.__enter__.return_value = MagicMock()
+
+            with (
+                patch("src.olist_ETL.fetch_control_totals", return_value=controls),
+                patch("src.olist_ETL.pd.read_sql_query", side_effect=ordered_frames),
+            ):
+                report = run_etl(config=cfg, engine=fake_engine)
+
+            self.assertEqual(len(report["exported_paths"]), 4)
+            for spec in DATASET_SPECS.values():
+                self.assertTrue((output_dir / spec.output_file).exists())
+
+            with (
+                patch("main.get_config", return_value=cfg),
+                patch("main.get_engine", return_value=fake_engine),
+                patch("main.test_connection"),
+                patch("main.run_etl", return_value=report),
+            ):
+                exit_code = cli_main()
+                self.assertEqual(exit_code, 0)
+
+
+class TestStreamlitDashboard(unittest.TestCase):
+    """Pruebas de integración sobre `dashboard/app.py` con Streamlit AppTest."""
+
+    def tearDown(self) -> None:
+        st.cache_data.clear()
+
+    def test_dashboard_renders_kpis_filters_and_handles_empty_filter_state(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+
+                self.assertFalse(at.exception, f"Error en dashboard: {at.exception}")
+                self.assertGreaterEqual(len(at.metric), 4)
+                self.assertGreaterEqual(len(at.multiselect), 4)
+
+                # Combinación de filtros que produce 0 pedidos (SP + canceled solo está en ord-3? No, ord-3 es SP+canceled!)
+                # RJ + canceled no tiene filas -> valida estado vacío sin excepciones
+                at.sidebar.multiselect(key="filter_states").select("RJ")
+                at.sidebar.multiselect(key="filter_statuses").select("canceled")
+                at.run()
+
+                self.assertFalse(at.exception)
+                self.assertGreaterEqual(len(at.info), 1)
+
+    def test_dashboard_warns_gracefully_when_csvs_are_missing(self) -> None:
+        with tempfile.TemporaryDirectory() as empty_dir:
+            with patch.dict(os.environ, {"OUTPUT_DIR": empty_dir}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+
+                self.assertFalse(at.exception)
+                self.assertGreaterEqual(len(at.warning), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()
