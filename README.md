@@ -1,5 +1,8 @@
 # 📊 Automatización MySQL → Python → Dashboard (Dataset Olist)
 
+[![CI — Quality, Security & MySQL E2E](https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/actions/workflows/ci.yml/badge.svg)](https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/actions/workflows/ci.yml)
+[![CD — Delivery Bundle & Release](https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/actions/workflows/cd.yml/badge.svg)](https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/actions/workflows/cd.yml)
+
 Pipeline analítico automatizado de extremo a extremo sobre el dataset público brasileño de e-commerce **Olist** (**99.441 pedidos**, 2016–2018).  
 Un único comando extrae los datos desde **MySQL**, valida automáticamente el **grano** y el cuadre financiero en **Python**, exporta 4 datasets CSV limpios en `output/` y alimenta un **dashboard interactivo en Streamlit + Plotly**.
 
@@ -158,3 +161,9 @@ Para crear automáticamente las etiquetas, los 22 issues del backlog (`T-01`..`T
 gh auth refresh -s project
 .\scripts\setup_github_kanban.ps1
 ```
+
+---
+
+## ⚙️ CI/CD y Calidad Automatizada (GitHub Actions)
+
+Cada PR y push a `main` se evalúa automáticamente con [`ci.yml`](.github/workflows/ci.yml) (lint y formato con **Ruff**, auditoría de seguridad/contratos SQL en [`scripts/ci_audit.py`](scripts/ci_audit.py), suite `unittest` + `AppTest` y prueba E2E real contra un servicio **MySQL 8.0**). Además, [`cd.yml`](.github/workflows/cd.yml) genera el paquete limpio de entrega (`olist-delivery-bundle` + `EVALUATION_REPORT.md`) y publica **GitHub Releases** en tags `v*`. Consulta los detalles en [`.github/CI_CD.md`](.github/CI_CD.md).

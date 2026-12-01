@@ -1,0 +1,53 @@
+# ⚙️ Guía de CI/CD y Control de Calidad (GitHub Actions)
+
+Este repositorio incluye una arquitectura completa de **Integración Continua (CI)** y **Entrega Continua (CD)** para evaluar automáticamente cada Pull Request y cada versión subida a `main`.
+
+---
+
+## 1. Workflows configurados en `.github/workflows/`
+
+### 1.1 [`ci.yml`](./workflows/ci.yml) — `CI — Quality, Security & MySQL E2E`
+Se ejecuta automáticamente en cada `push` a `main`, en cada `pull_request` hacia `main` y de forma manual (`workflow_dispatch`). Cancela ejecuciones obsoletas en la misma rama (`concurrency`) y valida **3 gates paralelos**:
+
+| Job (Check obligatorio) | Qué evalúa | Herramientas / Scripts |
+| :--- | :--- | :--- |
+| **`lint-and-audit`** | Estilo PEP 8, imports ordenados, formato uniforme, archivos obligatorios del briefing, reglas de `.gitignore`, 0 secretos/CSV rastreados y reglas anti-trampa del grano en `queries/*.sql` | `ruff check .`, `ruff format --check .`, [`scripts/ci_audit.py`](../scripts/ci_audit.py) |
+| **`unit-and-dashboard-tests`** | Contratos de los 4 SQL, seguridad de `src/config.py`, validación de PK/cuadre financiero, simulación de inflación ~26% (`GrainValidationError`) y renderizado Streamlit (`AppTest`) | `python -m unittest discover -s tests -v` |
+| **`mysql8-e2e-grain-check`** | Levanta un contenedor real **`mysql:8.0`**, siembra las 9 tablas Olist, ejecuta `python main.py` real contra MySQL, comprueba los 4 CSV generados en `output/` y valida `dashboard/app.py` leyendo esos CSV | `mysql:8.0`, [`scripts/ci_seed_mysql.py`](../scripts/ci_seed_mysql.py), `main.py`, `AppTest` |
+
+### 1.2 [`cd.yml`](./workflows/cd.yml) — `CD — Delivery Bundle & Release`
+Se ejecuta en cada `push` a `main`, al publicar etiquetas `v*` (por ejemplo `v1.0.0`) o manualmente:
+
+1. **`verify-and-package`:** re-ejecuta toda la batería de evaluación (Ruff + Auditoría + `unittest` + E2E MySQL 8.0), genera un informe [`EVALUATION_REPORT.md`], empaqueta únicamente el código fuente limpio mediante `git archive` (sin `.env`, `output/` ni `.venv/`), calcula `SHA256SUMS.txt` y sube el artefacto `olist-delivery-bundle` (retención 30 días) en GitHub Actions.
+2. **`publish-release`:** cuando se publica un tag `v*`, crea automáticamente un **GitHub Release** adjuntando el `.tar.gz`, `SHA256SUMS.txt` y `EVALUATION_REPORT.md`.
+
+### 1.3 [`project-kanban.yml`](./workflows/project-kanban.yml) — `Add Issues and PRs to Kanban Project`
+Añade automáticamente nuevas tarjetas etiquetadas con `kanban` al tablero `https://github.com/orgs/IA-P1-BCN/projects/70` en cuanto configures en el repositorio:
+- Variable `PROJECT_URL` = `https://github.com/orgs/IA-P1-BCN/projects/70`
+- Secret `ADD_TO_PROJECT_PAT` = Personal Access Token con permiso `project` y `repo`.
+
+---
+
+## 2. Cómo evaluar un repositorio o entrega desde GitHub
+1. Abre la pestaña **Pull requests** → verifica que los **3 checks de CI** (`lint-and-audit`, `unit-and-dashboard-tests`, `mysql8-e2e-grain-check`) aparecen en verde ✅ antes de aprobar el merge.
+2. En la pestaña **Actions**, entra en la última ejecución de **CD — Delivery Bundle & Release**:
+   - Revisa la tabla **Auditoría Automatizada de Calidad y Seguridad** en el resumen del run.
+   - Descarga el artefacto **`olist-delivery-bundle`** con el paquete reproducible y su `EVALUATION_REPORT.md`.
+3. Para emitir una versión oficial de entrega:
+   ```bash
+   git checkout main
+   git pull origin main
+   git tag -a v1.0.0 -m "Entrega final Olist Data Automation"
+   git push origin v1.0.0
+   ```
+
+---
+
+## 3. Reglas recomendadas de Branch Protection sobre `main`
+En **Settings → Branches → Add branch protection rule** (`main`):
+- ✅ **Require a pull request before merging** (mínimo 1 aprobación).
+- ✅ **Require status checks to pass before merging** y marcar como obligatorios:
+  - `Lint (Ruff) & Security/Contract Audit`
+  - `Unit Tests, Grain Trap & Streamlit AppTest`
+  - `MySQL 8.0 Real SQL, ETL & Dashboard E2E`
+- ✅ **Require conversation resolution before merging**.

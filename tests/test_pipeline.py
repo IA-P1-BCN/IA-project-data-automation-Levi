@@ -318,7 +318,10 @@ class TestGrainAndReconciliation(unittest.TestCase):
 
     def test_grain_trap_duplicate_pk_raises_error(self) -> None:
         datasets, _ = _build_synthetic_datasets()
-        dup_orders = pd.concat([datasets["entregas_retrasos"], datasets["entregas_retrasos"].iloc[[0]]], ignore_index=True)
+        dup_orders = pd.concat(
+            [datasets["entregas_retrasos"], datasets["entregas_retrasos"].iloc[[0]]],
+            ignore_index=True,
+        )
         with self.assertRaises(GrainValidationError):
             validate_dataset_grain(
                 "entregas_retrasos",
@@ -422,7 +425,6 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertGreaterEqual(len(at.metric), 4)
                 self.assertGreaterEqual(len(at.multiselect), 4)
 
-                # Combinación de filtros que produce 0 pedidos (SP + canceled solo está en ord-3? No, ord-3 es SP+canceled!)
                 # RJ + canceled no tiene filas -> valida estado vacío sin excepciones
                 at.sidebar.multiselect(key="filter_states").select("RJ")
                 at.sidebar.multiselect(key="filter_statuses").select("canceled")

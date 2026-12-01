@@ -10,10 +10,13 @@ on:
       - opened
       - reopened
 
+permissions:
+  contents: read
+
 jobs:
   add-to-project:
     # Se activa automáticamente en cuanto definas la variable de repositorio PROJECT_URL
-    # (ejemplo: https://github.com/orgs/IA-P1-BCN/projects/1) y el secret ADD_TO_PROJECT_PAT.
+    # (https://github.com/orgs/IA-P1-BCN/projects/70) y el secret ADD_TO_PROJECT_PAT.
     if: ${{ vars.PROJECT_URL != '' }}
     runs-on: ubuntu-latest
     steps:

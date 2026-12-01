@@ -1,0 +1,106 @@
+name: "CD — Delivery Bundle & Release"
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  verify-and-package:
+    name: "Evaluación Final y Paquete de Entrega"
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: olist
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_USER: "root"
+      DB_PASSWORD: "ci_root_password"
+      DB_NAME: "olist"
+      OUTPUT_DIR: "output"
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependencias y Ruff
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt ruff
+
+      - name: Ejecutar gate completo de calidad y E2E MySQL 8.0
+        run: |
+          ruff check .
+          ruff format --check .
+          python scripts/ci_audit.py --summary-file EVALUATION_REPORT.md
+          python -m unittest discover -s tests -v
+          python scripts/ci_seed_mysql.py
+          python main.py
+          rm -rf output
+
+      - name: Construir paquete limpio de entrega (git archive) y checksums
+        run: |
+          mkdir -p dist
+          SHORT_SHA="${GITHUB_SHA::7}"
+          REF_SLUG="${GITHUB_REF_NAME//\//-}"
+          ARCHIVE_NAME="olist-data-automation-${REF_SLUG}-${SHORT_SHA}.tar.gz"
+          git archive --format=tar.gz -o "dist/${ARCHIVE_NAME}" HEAD
+          cp EVALUATION_REPORT.md dist/EVALUATION_REPORT.md
+          (cd dist && sha256sum "${ARCHIVE_NAME}" EVALUATION_REPORT.md > SHA256SUMS.txt)
+          cat EVALUATION_REPORT.md >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Subir artefacto de evaluación y entrega
+        uses: actions/upload-artifact@v4
+        with:
+          name: olist-delivery-bundle
+          path: dist/
+          retention-days: 30
+
+  publish-release:
+    name: "Publicar GitHub Release (tags v*)"
+    needs: verify-and-package
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar artefactos de entrega
+        uses: actions/download-artifact@v4
+        with:
+          name: olist-delivery-bundle
+          path: dist
+
+      - name: Publicar Release oficial en GitHub
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/* \
+            --title "Release ${GITHUB_REF_NAME}" \
+            --generate-notes \
+            --notes-file dist/EVALUATION_REPORT.md

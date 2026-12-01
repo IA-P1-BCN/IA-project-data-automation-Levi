@@ -248,15 +248,11 @@ def validate_dataset_grain(
 
     missing_cols = [col for col in expected_columns if col not in df.columns]
     if missing_cols:
-        raise GrainValidationError(
-            f"[{name}] Faltan columnas obligatorias en el contrato: {', '.join(missing_cols)}."
-        )
+        raise GrainValidationError(f"[{name}] Faltan columnas obligatorias en el contrato: {', '.join(missing_cols)}.")
 
     null_pks = int(df[pk_col].isna().sum())
     if null_pks > 0:
-        raise GrainValidationError(
-            f"[{name}] Se detectaron {null_pks} valores nulos en la clave de grano '{pk_col}'."
-        )
+        raise GrainValidationError(f"[{name}] Se detectaron {null_pks} valores nulos en la clave de grano '{pk_col}'.")
 
     duplicate_pks = int(df[pk_col].duplicated().sum())
     if duplicate_pks > 0:
@@ -280,9 +276,7 @@ def validate_financial_reconciliation(
     """Verifica cuadres de cardinalidad, unidades y facturación frente a MySQL."""
     missing_datasets = [name for name in DATASET_SPECS if name not in datasets]
     if missing_datasets:
-        raise GrainValidationError(
-            f"Faltan datasets para la reconciliación financiera: {', '.join(missing_datasets)}."
-        )
+        raise GrainValidationError(f"Faltan datasets para la reconciliación financiera: {', '.join(missing_datasets)}.")
 
     report: dict[str, dict[str, Any]] = {}
     errors: list[str] = []
@@ -301,9 +295,7 @@ def validate_financial_reconciliation(
     orders_paid = float(df_orders["total_pagado"].fillna(0.0).sum())
     orders_diff = abs(orders_paid - total_payments)
     if orders_rows != total_orders:
-        errors.append(
-            f"[entregas_retrasos] Cardinalidad distinta a MySQL orders: {orders_rows} vs {total_orders}."
-        )
+        errors.append(f"[entregas_retrasos] Cardinalidad distinta a MySQL orders: {orders_rows} vs {total_orders}.")
     if orders_diff > tolerance:
         errors.append(
             f"[entregas_retrasos] Descuadre de facturación frente a order_payments: "
@@ -330,9 +322,7 @@ def validate_financial_reconciliation(
             f"{clients_rows} vs {total_customers_unique}."
         )
     if clients_orders_sum != total_orders:
-        errors.append(
-            f"[clientes_actividad] SUM(num_pedidos)={clients_orders_sum} != orders={total_orders}."
-        )
+        errors.append(f"[clientes_actividad] SUM(num_pedidos)={clients_orders_sum} != orders={total_orders}.")
     if clients_diff > tolerance:
         errors.append(
             f"[clientes_actividad] Descuadre de gasto_total frente a order_payments: "
@@ -355,13 +345,9 @@ def validate_financial_reconciliation(
     products_rev = float(df_products["ingresos_productos"].fillna(0.0).sum())
     products_diff = abs(products_rev - total_items_price)
     if products_rows != total_products:
-        errors.append(
-            f"[catalogo_productos] Cardinalidad distinta a products: {products_rows} vs {total_products}."
-        )
+        errors.append(f"[catalogo_productos] Cardinalidad distinta a products: {products_rows} vs {total_products}.")
     if products_units != total_items:
-        errors.append(
-            f"[catalogo_productos] SUM(unidades_vendidas)={products_units} != order_items={total_items}."
-        )
+        errors.append(f"[catalogo_productos] SUM(unidades_vendidas)={products_units} != order_items={total_items}.")
     if products_diff > tolerance:
         errors.append(
             f"[catalogo_productos] Descuadre de ingresos_productos frente a order_items.price: "
@@ -385,13 +371,9 @@ def validate_financial_reconciliation(
     sellers_rev = float(df_sellers["ingresos_productos"].fillna(0.0).sum())
     sellers_diff = abs(sellers_rev - total_items_price)
     if sellers_rows != total_sellers:
-        errors.append(
-            f"[vendedores] Cardinalidad distinta a sellers: {sellers_rows} vs {total_sellers}."
-        )
+        errors.append(f"[vendedores] Cardinalidad distinta a sellers: {sellers_rows} vs {total_sellers}.")
     if sellers_units != total_items:
-        errors.append(
-            f"[vendedores] SUM(unidades_vendidas)={sellers_units} != order_items={total_items}."
-        )
+        errors.append(f"[vendedores] SUM(unidades_vendidas)={sellers_units} != order_items={total_items}.")
     if sellers_diff > tolerance:
         errors.append(
             f"[vendedores] Descuadre de ingresos_productos frente a order_items.price: "

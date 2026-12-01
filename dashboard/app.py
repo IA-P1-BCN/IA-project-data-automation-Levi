@@ -241,7 +241,10 @@ def render_kpi_row(kpis: dict[str, float | int]) -> None:
 
 def render_clients_tab(df_clients: pd.DataFrame) -> None:
     """Renderiza el eje 1: comportamiento y recurrencia de clientes."""
-    st.caption("Grano del dataset: 1 fila = 1 persona cliente única (`customer_unique_id`). Filtros activos: Año primera compra y Estado (UF).")
+    st.caption(
+        "Grano del dataset: 1 fila = 1 persona cliente única (`customer_unique_id`). "
+        "Filtros activos: Año primera compra y Estado (UF)."
+    )
     if df_clients.empty:
         st.info("No hay datos de clientes para la combinación de filtros seleccionada.")
         return
@@ -276,7 +279,11 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
         st.plotly_chart(fig_rec, width="stretch")
 
     with right:
-        gasto_p99 = float(df_clients["gasto_total"].quantile(0.99)) if total_clientes > 10 else float(df_clients["gasto_total"].max())
+        gasto_p99 = (
+            float(df_clients["gasto_total"].quantile(0.99))
+            if total_clientes > 10
+            else float(df_clients["gasto_total"].max())
+        )
         df_hist = df_clients[df_clients["gasto_total"] <= max(gasto_p99, 1.0)]
         fig_hist = px.histogram(
             df_hist,
@@ -292,7 +299,9 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
 
 def render_geography_tab(df_orders: pd.DataFrame) -> None:
     """Renderiza el eje 2: distribución geográfica + mapa de Brasil por estado."""
-    st.caption("Grano del dataset: 1 fila = 1 pedido (`order_id`). Filtros activos: Año, Estado (UF) y Estado del pedido.")
+    st.caption(
+        "Grano del dataset: 1 fila = 1 pedido (`order_id`). Filtros activos: Año, Estado (UF) y Estado del pedido."
+    )
     if df_orders.empty:
         st.info("No hay pedidos para mostrar la distribución geográfica con los filtros actuales.")
         return
@@ -307,8 +316,8 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         .sort_values("facturacion", ascending=False)
     )
     state_summary["pct_retraso"] = (
-        state_summary["retrasos"] / state_summary["pedidos"].replace(0, pd.NA) * 100.0
-    ).fillna(0.0).round(2)
+        (state_summary["retrasos"] / state_summary["pedidos"].replace(0, pd.NA) * 100.0).fillna(0.0).round(2)
+    )
 
     col_bar, col_map = st.columns(2)
     with col_bar:
@@ -388,7 +397,9 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
 
 def render_time_tab(df_orders: pd.DataFrame) -> None:
     """Renderiza el eje 3: evolución temporal de pedidos, facturación y retrasos."""
-    st.caption("Grano del dataset: 1 fila = 1 pedido (`order_id`). Filtros activos: Año, Estado (UF) y Estado del pedido.")
+    st.caption(
+        "Grano del dataset: 1 fila = 1 pedido (`order_id`). Filtros activos: Año, Estado (UF) y Estado del pedido."
+    )
     if df_orders.empty:
         st.info("No hay pedidos para construir la serie temporal con los filtros actuales.")
         return
@@ -448,9 +459,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
         )
         .sort_values("mes_compra")
     )
-    monthly_delay["pct_retraso"] = (
-        monthly_delay["retrasados"] / monthly_delay["pedidos_entregados"] * 100.0
-    ).round(2)
+    monthly_delay["pct_retraso"] = (monthly_delay["retrasados"] / monthly_delay["pedidos_entregados"] * 100.0).round(2)
 
     fig_delay = make_subplots(specs=[[{"secondary_y": True}]])
     fig_delay.add_trace(
@@ -635,11 +644,7 @@ def main() -> None:
     )
 
     output_dir = resolve_output_dir()
-    missing_csvs = [
-        spec.output_file
-        for spec in DATASET_SPECS.values()
-        if not (output_dir / spec.output_file).exists()
-    ]
+    missing_csvs = [spec.output_file for spec in DATASET_SPECS.values() if not (output_dir / spec.output_file).exists()]
     if missing_csvs:
         st.warning(
             "Faltan archivos CSV procesados en "
