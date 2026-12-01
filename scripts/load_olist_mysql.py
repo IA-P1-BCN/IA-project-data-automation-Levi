@@ -52,8 +52,7 @@ def load_csvs_to_mysql(kaggle_dir: Path) -> int:
     missing_files = [csv_name for csv_name in OLIST_TABLES if not (kaggle_dir / csv_name).exists()]
     if missing_files:
         print(
-            "[ERROR] Faltan archivos CSV obligatorios en "
-            f"{kaggle_dir}: {', '.join(missing_files)}",
+            f"[ERROR] Faltan archivos CSV obligatorios en {kaggle_dir}: {', '.join(missing_files)}",
             file=sys.stderr,
         )
         return 1

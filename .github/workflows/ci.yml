@@ -1,4 +1,4 @@
-name: QA & Security CI
+name: "CI — Quality, Security & MySQL E2E"
 
 on:
   push:
@@ -7,9 +7,47 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  qa-and-security:
+  lint-and-audit:
+    name: "Lint (Ruff) & Security/Contract Audit"
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar Ruff
+        run: python -m pip install --upgrade pip ruff
+
+      - name: Verificar lint y formato con Ruff
+        run: |
+          ruff check .
+          ruff format --check .
+
+      - name: Ejecutar auditoría de estructura, seguridad y contratos SQL
+        run: |
+          python scripts/ci_audit.py --summary-file audit_summary.md
+          cat audit_summary.md >> "$GITHUB_STEP_SUMMARY"
+
+  unit-and-dashboard-tests:
+    name: "Unit Tests, Grain Trap & Streamlit AppTest"
     runs-on: ubuntu-latest
 
     steps:
@@ -27,14 +65,89 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Auditoría de seguridad en archivos rastreados por Git
-        run: |
-          if git ls-files | grep -E '(^\.env$|^\.env\.|^output/|^kaggle/|^\.venv/)' | grep -v '^\.env\.example$'; then
-            echo "ERROR: Se detectaron archivos sensibles o de salida rastreados por Git."
-            exit 1
-          fi
-          echo "OK: Ningún archivo sensible o artefacto output/ está rastreado en Git."
+      - name: Ejecutar suite QA (SQL, trampa del grano, config y AppTest)
+        run: python -m unittest discover -s tests -v
 
-      - name: Ejecutar suite QA end-to-end (SQL, Grano ETL y Streamlit AppTest)
+  mysql8-e2e-grain-check:
+    name: "MySQL 8.0 Real SQL, ETL & Dashboard E2E"
+    runs-on: ubuntu-latest
+
+    services:
+      mysql:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: ci_root_password
+          MYSQL_DATABASE: olist
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -u root -pci_root_password"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=15
+
+    env:
+      DB_HOST: "127.0.0.1"
+      DB_PORT: "3306"
+      DB_USER: "root"
+      DB_PASSWORD: "ci_root_password"
+      DB_NAME: "olist"
+      OUTPUT_DIR: "output"
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Instalar dependencias
         run: |
-          python -m unittest discover -s tests -v
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Sembrar tablas Olist de prueba en MySQL 8.0
+        run: python scripts/ci_seed_mysql.py
+
+      - name: Ejecutar ETL real (python main.py) contra MySQL 8.0
+        run: python main.py
+
+      - name: Verificar CSV generados y renderizado real del Dashboard
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          from streamlit.testing.v1 import AppTest
+
+          expected = [
+              "entregas_retrasos.csv",
+              "clientes_actividad.csv",
+              "catalogo_productos.csv",
+              "vendedores.csv",
+          ]
+          for csv_name in expected:
+              path = Path("output") / csv_name
+              assert path.exists() and path.stat().st_size > 0, f"Falta CSV: {path}"
+
+          at = AppTest.from_file("dashboard/app.py", default_timeout=30)
+          at.run()
+          assert not at.exception, f"Excepción en Dashboard: {at.exception}"
+          assert len(at.metric) >= 4, f"Se esperaban >= 4 KPIs, obtenidos: {len(at.metric)}"
+          assert len(at.multiselect) >= 2, f"Se esperaban >= 2 filtros, obtenidos: {len(at.multiselect)}"
+          print(f"OK E2E MySQL 8.0 -> Dashboard renderizado con {len(at.metric)} métricas y {len(at.multiselect)} filtros.")
+          PY
+
+      - name: Publicar resumen E2E en GitHub Actions
+        if: always()
+        run: |
+          {
+            echo "### Resultado E2E MySQL 8.0 + ETL + Dashboard"
+            echo ""
+            echo "- Motor probado: \`mysql:8.0\`"
+            echo "- Pipeline ejecutado: \`python scripts/ci_seed_mysql.py\` -> \`python main.py\` -> \`dashboard/app.py\`"
+            if [ -d output ]; then
+              ls -lh output/*.csv | awk '{print "- `" $9 "` (" $5 ")"}'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
