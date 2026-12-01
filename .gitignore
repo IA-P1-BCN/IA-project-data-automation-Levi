@@ -1,1 +1,28 @@
+# IDEs y editores
 .idea/
+.vscode/
+
+# Entorno y credenciales (NUNCA subir a Git)
+.env
+.env.*
+!.env.example
+
+# Datos generados y fuente local
+output/
+kaggle/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+Query-Uv/
+
+# Sistema operativo
+.DS_Store
+Thumbs.db
