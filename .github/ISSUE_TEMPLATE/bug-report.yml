@@ -1,0 +1,42 @@
+name: "Reporte de Bug / Regresión"
+description: "Reporta un fallo en SQL, ETL, validación de grano o Dashboard Streamlit"
+title: "[BUG] "
+labels: ["bug", "kanban"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: "Componente afectado"
+      options:
+        - "SQL / Grano (`queries/*.sql`)"
+        - "ETL / Validación (`src/olist_ETL.py`, `main.py`)"
+        - "MySQL / Configuración (`src/config.py`, `scripts/load_olist_mysql.py`)"
+        - "Dashboard Streamlit (`dashboard/app.py`)"
+        - "Tests / CI (`tests/`, `.github/workflows/`)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: severity
+    attributes:
+      label: "Severidad / Prioridad"
+      options:
+        - "P0 — Bloqueante (rompe ETL, grano o dashboard)"
+        - "P1 — Importante (cálculo o UX incorrecto)"
+        - "P2 — Menor"
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: "Pasos para reproducir y resultado esperado vs actual"
+      placeholder: "1. Ejecutar ...\n2. Resultado esperado: ...\n3. Resultado actual: ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: "Logs o traza de error (sin credenciales ni `.env`)"
+      render: text

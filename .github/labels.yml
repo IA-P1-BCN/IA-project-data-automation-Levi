@@ -1,0 +1,54 @@
+# Catálogo declarativo de etiquetas para sincronización con GitHub Projects Kanban
+# Se aprovisionan automáticamente ejecutando: .\scripts\setup_github_kanban.ps1
+
+- name: "kanban"
+  color: "1D76DB"
+  description: "Tarjeta gestionada en el tablero Kanban de GitHub Projects"
+
+- name: "priority:P0"
+  color: "B60205"
+  description: "Prioridad P0 — Imprescindible para entrega y evaluación"
+
+- name: "priority:P1"
+  color: "D93F0B"
+  description: "Prioridad P1 — Calidad, UX, trazabilidad y cierre"
+
+- name: "priority:P2"
+  color: "0E8A16"
+  description: "Prioridad P2 — Extra opcional (solo tras completar P0 y P1)"
+
+- name: "phase:1-setup"
+  color: "5319E7"
+  description: "Fase 1 — Diseño de grano/KPIs y setup inicial"
+
+- name: "phase:2-sql-etl"
+  color: "0052CC"
+  description: "Fase 2 — Consultas SQL y motor ETL con validación automática"
+
+- name: "phase:3-dashboard"
+  color: "006B75"
+  description: "Fase 3 — Dashboard interactivo Streamlit + Plotly"
+
+- name: "phase:4-qa-docs"
+  color: "FBCA04"
+  description: "Fase 4 — Auditoría E2E, QA y documentación"
+
+- name: "phase:5-extras"
+  color: "C5DEF5"
+  description: "Fase 5 — Extras opcionales del briefing"
+
+- name: "role:dev-1"
+  color: "BFD4F2"
+  description: "Responsable: Dev 1 (Infra / MySQL / Orquestación)"
+
+- name: "role:dev-2"
+  color: "D4C5F9"
+  description: "Responsable: Dev 2 (SQL / Grano / Auditoría)"
+
+- name: "role:dev-3"
+  color: "FEF2C0"
+  description: "Responsable: Dev 3 (ETL / Validación / QA)"
+
+- name: "role:dev-4"
+  color: "C2E0C6"
+  description: "Responsable: Dev 4 (Dashboard Streamlit / Plotly)"

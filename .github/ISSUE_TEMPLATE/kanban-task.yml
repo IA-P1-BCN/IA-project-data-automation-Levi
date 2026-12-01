@@ -1,0 +1,84 @@
+name: "Tarea Kanban"
+description: "Crea una tarjeta estructurada para el tablero Kanban de GitHub Projects"
+title: "[T-XX] "
+labels: ["kanban"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Completa los metadatos de la tarjeta para mantener sincronizadas las vistas **Tablero Kanban**, **Backlog Priorizado**, **Carga por Desarrollador** y **Roadmap Semanal**.
+
+  - type: input
+    id: task_id
+    attributes:
+      label: "ID de tarea (según docs/plan-trabajo.md)"
+      description: "Ejemplo: T-06, T-14, o NEW-01 si es nueva."
+      placeholder: "T-XX"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: phase
+    attributes:
+      label: "Fase del proyecto"
+      options:
+        - "Fase 1 — Diseño y Setup"
+        - "Fase 2 — SQL y ETL con validación de grano"
+        - "Fase 3 — Dashboard Streamlit / Plotly"
+        - "Fase 4 — Auditoría E2E, QA y Documentación"
+        - "Fase 5 — Extras opcionales (P2)"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: "Prioridad"
+      options:
+        - "P0 — Imprescindible"
+        - "P1 — Calidad y cierre"
+        - "P2 — Extra opcional"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: role
+    attributes:
+      label: "Rol responsable"
+      options:
+        - "Dev 1 — Infra / MySQL / Orquestación"
+        - "Dev 2 — SQL / Grano / Auditoría"
+        - "Dev 3 — ETL / Validación / QA"
+        - "Dev 4 — Dashboard Streamlit / Plotly"
+    validations:
+      required: true
+
+  - type: input
+    id: effort_dates
+    attributes:
+      label: "Esfuerzo estimado (h) y fechas previstas"
+      placeholder: "4 h | 02/12 – 03/12"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: "Descripción técnica y dependencias"
+      description: "Qué debe entregarse, archivos afectados y de qué tareas depende."
+      placeholder: "- Depende de: ...\n- Archivos: ..."
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: "Criterios de aceptación obligatorios"
+      options:
+        - label: "Se desarrolla en rama corta desde `main` (`feat/...`, `chore/...`, `docs/...`)."
+          required: true
+        - label: "Respeta el grano definido y no introduce la trampa del grano (~26% inflación)."
+        - label: "No expone `.env`, credenciales ni archivos en `output/`."
+          required: true
+        - label: "Pasa la suite de pruebas (`python -m unittest discover -s tests -v`)."
+          required: true

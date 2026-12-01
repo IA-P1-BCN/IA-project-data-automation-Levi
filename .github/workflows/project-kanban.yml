@@ -1,0 +1,26 @@
+name: Add Issues and PRs to Kanban Project
+
+on:
+  issues:
+    types:
+      - opened
+      - reopened
+  pull_request:
+    types:
+      - opened
+      - reopened
+
+jobs:
+  add-to-project:
+    # Se activa automáticamente en cuanto definas la variable de repositorio PROJECT_URL
+    # (ejemplo: https://github.com/orgs/IA-P1-BCN/projects/1) y el secret ADD_TO_PROJECT_PAT.
+    if: ${{ vars.PROJECT_URL != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Añadir tarjeta al tablero Kanban en GitHub Projects
+        uses: actions/add-to-project@v1.0.2
+        with:
+          project-url: ${{ vars.PROJECT_URL }}
+          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
+          labeled: kanban
+          label-operator: OR

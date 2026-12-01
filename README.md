@@ -145,3 +145,16 @@ OUTPUT_DIR=output
 3. Ejecuta las 4 consultas en `queries/*.sql`, normaliza fechas y tipos numéricos, comprueba `0` duplicados/nulos en la clave del grano y verifica que las sumas financieras y de unidades coincidan con MySQL.
 4. Solo si todas las validaciones pasan, escribe los CSV en archivos temporales `.tmp` y los promueve atómicamente a `output/*.csv`.
 5. `dashboard/app.py` lee los CSV con `@st.cache_data`, ofrece 4 filtros globales, 5 KPIs, gráficos Plotly para los 4 ejes analíticos (Clientes, Geografía + mapa de Brasil, Tiempo/Logística, Vendedores/Categorías), tabla descargable y un botón para relanzar el ETL desde la barra lateral.
+
+---
+
+## 📋 Gestión Kanban (GitHub Projects)
+
+La gobernanza del proyecto sobre GitHub Flow y las **5 vistas Kanban** (`Tablero Kanban`, `Backlog Priorizado`, `Carga por Desarrollador`, `Daily Stand-up` y `Roadmap Semanal`) está documentada en [`.github/KANBAN_VIEWS.md`](.github/KANBAN_VIEWS.md), junto con formularios de Issues, plantilla de PR y workflows de CI/Projects en `.github/`.
+
+Para crear automáticamente las etiquetas, los 22 issues del backlog (`T-01`..`T-22`) y el tablero en **GitHub Projects v2**:
+
+```powershell
+gh auth refresh -s project
+.\scripts\setup_github_kanban.ps1
+```
