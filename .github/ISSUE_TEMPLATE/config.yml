@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Plan de trabajo y reparto de cargas (docs/plan-trabajo.md)
+    url: https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/blob/main/docs/plan-trabajo.md
+    about: Consulta los IDs T-01..T-22, dependencias, fechas y definición de grano/KPIs antes de abrir una tarjeta.
+  - name: Briefing oficial del proyecto (docs/briefing.md)
+    url: https://github.com/IA-P1-BCN/IA-project-data-automation-Levi/blob/main/docs/briefing.md
+    about: Fuente de verdad técnica, checklist obligatorio y reglas del dataset Olist.
