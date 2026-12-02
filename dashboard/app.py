@@ -82,9 +82,18 @@ def format_int(value: int) -> str:
     return f"{value:,}".replace(",", ".")
 
 
+def csv_fingerprint(output_dir: Path) -> tuple[int, ...]:
+    """Huella (mtime en ns) de los 4 CSV: cambia cada vez que el ETL los regenera."""
+    return tuple((output_dir / spec.output_file).stat().st_mtime_ns for spec in DATASET_SPECS.values())
+
+
 @st.cache_data(show_spinner="Cargando datasets procesados...")
-def load_csv_datasets(output_dir_str: str) -> dict[str, pd.DataFrame]:
-    """Carga los 4 CSV generados por el ETL con tipado de fechas."""
+def load_csv_datasets(output_dir_str: str, fingerprint: tuple[int, ...]) -> dict[str, pd.DataFrame]:
+    """Carga los 4 CSV generados por el ETL con tipado de fechas.
+
+    `fingerprint` solo forma parte de la clave de caché: si `python main.py` reescribe los CSV
+    con el dashboard abierto, la huella cambia y los datos se recargan.
+    """
     output_dir = Path(output_dir_str)
     loaded: dict[str, pd.DataFrame] = {}
 
@@ -97,17 +106,22 @@ def load_csv_datasets(output_dir_str: str) -> dict[str, pd.DataFrame]:
     return loaded
 
 
+def _delivered_mask(df_orders: pd.DataFrame) -> pd.Series:
+    """Pedidos entregados con fechas completas: denominador común de todos los % de retraso."""
+    return (
+        (df_orders["order_status"] == "delivered")
+        & df_orders["order_delivered_customer_date"].notna()
+        & df_orders["order_estimated_delivery_date"].notna()
+    )
+
+
 def compute_order_kpis(df_orders: pd.DataFrame) -> dict[str, float | int]:
     """Calcula los 5 KPIs principales sobre el dataset de grano pedido."""
     total_pedidos = int(len(df_orders))
     facturacion_total = float(df_orders["total_pagado"].fillna(0.0).sum()) if total_pedidos > 0 else 0.0
     ticket_medio = facturacion_total / total_pedidos if total_pedidos > 0 else 0.0
 
-    delivered_mask = (
-        (df_orders["order_status"] == "delivered")
-        & df_orders["order_delivered_customer_date"].notna()
-        & df_orders["order_estimated_delivery_date"].notna()
-    )
+    delivered_mask = _delivered_mask(df_orders)
     delivered_count = int(delivered_mask.sum())
     delayed_count = int((df_orders.loc[delivered_mask, "es_retraso"] == 1).sum()) if delivered_count > 0 else 0
     pct_retraso = (delayed_count / delivered_count * 100.0) if delivered_count > 0 else 0.0
@@ -178,7 +192,8 @@ def render_sidebar_controls(
                     st.error(f"Error inesperado en ETL: {exc}")
                 else:
                     st.cache_data.clear()
-                    st.success(f"ETL actualizado en {report['duration_seconds']:.2f} s.")
+                    # st.rerun() descarta lo renderizado: el mensaje se muestra en la siguiente ejecución
+                    st.session_state["etl_success_message"] = f"ETL actualizado en {report['duration_seconds']:.2f} s."
                     st.rerun()
 
     return selected_years, selected_states, selected_statuses, selected_categories
@@ -306,17 +321,23 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         st.info("No hay pedidos para mostrar la distribución geográfica con los filtros actuales.")
         return
 
+    # Mismo denominador que el KPI global: solo pedidos entregados con fechas completas
+    orders_geo = df_orders.assign(es_entregado=_delivered_mask(df_orders).astype("int64"))
     state_summary = (
-        df_orders.groupby("customer_state", as_index=False)
+        orders_geo.groupby("customer_state", as_index=False)
         .agg(
             facturacion=("total_pagado", "sum"),
             pedidos=("order_id", "count"),
+            entregados=("es_entregado", "sum"),
             retrasos=("es_retraso", "sum"),
         )
         .sort_values("facturacion", ascending=False)
     )
     state_summary["pct_retraso"] = (
-        (state_summary["retrasos"] / state_summary["pedidos"].replace(0, pd.NA) * 100.0).fillna(0.0).round(2)
+        (state_summary["retrasos"] / state_summary["entregados"].replace(0, pd.NA) * 100.0)
+        .astype("float64")
+        .fillna(0.0)
+        .round(2)
     )
 
     col_bar, col_map = st.columns(2)
@@ -404,11 +425,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
         st.info("No hay pedidos para construir la serie temporal con los filtros actuales.")
         return
 
-    delivered_only = df_orders[
-        (df_orders["order_status"] == "delivered")
-        & df_orders["order_delivered_customer_date"].notna()
-        & df_orders["order_estimated_delivery_date"].notna()
-    ].copy()
+    delivered_only = df_orders[_delivered_mask(df_orders)].copy()
 
     monthly_orders = (
         df_orders.groupby("mes_compra", as_index=False)
@@ -653,7 +670,11 @@ def main() -> None:
         )
         st.stop()
 
-    datasets = load_csv_datasets(str(output_dir))
+    datasets = load_csv_datasets(str(output_dir), csv_fingerprint(output_dir))
+
+    etl_message = st.session_state.pop("etl_success_message", None)
+    if etl_message:
+        st.sidebar.success(etl_message)
     df_orders = datasets["entregas_retrasos"]
     df_clients = datasets["clientes_actividad"]
     df_products = datasets["catalogo_productos"]
