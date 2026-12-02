@@ -99,6 +99,8 @@ jobs:
       - name: Publicar Release oficial en GitHub
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # Sin checkout no hay repo git local: gh necesita el repositorio explícito
+          GH_REPO: ${{ github.repository }}
         run: |
           gh release create "${GITHUB_REF_NAME}" dist/* \
             --title "Release ${GITHUB_REF_NAME}" \

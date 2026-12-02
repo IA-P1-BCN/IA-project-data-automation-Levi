@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import base64
 import os
 import re
 import tempfile
@@ -9,7 +10,9 @@ import unittest
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
+import numpy as np
 import pandas as pd
+import plotly.io as plotly_io
 import streamlit as st
 from streamlit.testing.v1 import AppTest
 
@@ -31,6 +34,13 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 def _strip_sql_comments(sql_text: str) -> str:
     """Elimina comentarios de línea '--' para validar referencias reales a tablas."""
     return "\n".join(line for line in sql_text.splitlines() if not line.lstrip().startswith("--"))
+
+
+def _decode_plotly_array(values: object) -> list[float]:
+    """Decodifica arrays de Plotly serializados como {'dtype', 'bdata'} (base64) o listas planas."""
+    if isinstance(values, dict) and "bdata" in values:
+        return np.frombuffer(base64.b64decode(values["bdata"]), dtype=values["dtype"]).tolist()
+    return list(values)  # type: ignore[arg-type]
 
 
 def _build_synthetic_datasets() -> tuple[dict[str, pd.DataFrame], dict[str, float | int]]:
@@ -432,6 +442,78 @@ class TestStreamlitDashboard(unittest.TestCase):
 
                 self.assertFalse(at.exception)
                 self.assertGreaterEqual(len(at.info), 1)
+
+    def test_state_delay_pct_uses_delivered_orders_as_denominator(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        # RJ pasa a tener ord-2 (entregado con retraso) + ord-3 (cancelado):
+        # con el denominador correcto (solo entregados) debe dar 100 %, no 50 %.
+        orders = datasets["entregas_retrasos"]
+        orders.loc[orders["order_id"] == "ord-3", "customer_state"] = "RJ"
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                # Gráfico "Top 15 estados": eje y = UF, color de la barra = % de retraso
+                pct_by_state: dict[str, float] = {}
+                for element in at.get("plotly_chart"):
+                    figure = plotly_io.from_json(element.proto.spec)
+                    for trace in figure.data:
+                        if trace.type == "bar" and "Top 15 estados" in (figure.layout.title.text or ""):
+                            pct_by_state.update(zip(trace.y, _decode_plotly_array(trace.marker.color), strict=True))
+
+                self.assertEqual(float(pct_by_state["RJ"]), 100.0)
+                self.assertEqual(float(pct_by_state["SP"]), 0.0)
+
+    def test_dashboard_reloads_csvs_rewritten_by_etl_without_manual_cache_clear(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertEqual(at.metric[1].value, "3")
+
+                # Simula `python main.py` reescribiendo los CSV con el dashboard abierto
+                fewer_orders = dict(datasets)
+                fewer_orders["entregas_retrasos"] = datasets["entregas_retrasos"].iloc[:2]
+                csv_path = output_dir / DATASET_SPECS["entregas_retrasos"].output_file
+                previous_mtime = csv_path.stat().st_mtime_ns
+                export_datasets_atomically(fewer_orders, output_dir)
+                os.utime(csv_path, ns=(previous_mtime + 10**9, previous_mtime + 10**9))
+
+                at.run()
+                self.assertFalse(at.exception)
+                self.assertEqual(at.metric[1].value, "2")
+
+    def test_rerun_etl_button_shows_success_message_after_rerun(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with (
+                patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}),
+                patch("src.config.get_config", return_value=MagicMock()),
+                patch("src.config.get_engine", return_value=MagicMock()),
+                patch("src.config.test_connection"),
+                patch("src.olist_ETL.run_etl", return_value={"duration_seconds": 1.5}),
+            ):
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                at.sidebar.button(key="btn_rerun_etl").click()
+                at.run()
+
+                self.assertFalse(at.exception)
+                success_texts = [element.value for element in at.sidebar.success]
+                self.assertIn("ETL actualizado en 1.50 s.", success_texts)
 
     def test_dashboard_warns_gracefully_when_csvs_are_missing(self) -> None:
         with tempfile.TemporaryDirectory() as empty_dir:

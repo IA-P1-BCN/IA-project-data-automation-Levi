@@ -5,6 +5,7 @@ on:
     types:
       - opened
       - reopened
+      - labeled
   pull_request:
     types:
       - opened
@@ -25,5 +26,7 @@ jobs:
         with:
           project-url: ${{ vars.PROJECT_URL }}
           github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
-          labeled: kanban
+          # Issues: solo las etiquetadas `kanban` (al abrirse o al etiquetarse después).
+          # PRs: siempre, porque un PR recién abierto no trae etiquetas y nunca pasaría el filtro.
+          labeled: ${{ github.event_name == 'issues' && 'kanban' || '' }}
           label-operator: OR
