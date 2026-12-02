@@ -1,0 +1,6 @@
+{
+  "folder": "04-Dailies",
+  "format": "YYYY-MM-DD",
+  "template": "05-Templates/Plantilla-Daily",
+  "autorun": false
+}

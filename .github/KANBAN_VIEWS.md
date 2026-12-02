@@ -26,8 +26,8 @@ Crear estos campos en **Project Settings → Custom fields**:
 | `Fase` | Single select | `Fase 1`, `Fase 2`, `Fase 3`, `Fase 4`, `Fase 5` |
 | `Rol` | Single select | `Dev 1`, `Dev 2`, `Dev 3`, `Dev 4` |
 | `Esfuerzo (h)` | Number | Horas estimadas (ej. `3`, `4`, `1.5`) |
-| `Fecha inicio` | Date | Rango del sprint (`2026-12-01` – `2026-12-07`) |
-| `Fecha fin` | Date | Fecha objetivo de cierre (`2026-12-01` – `2026-12-07`) |
+| `Fecha inicio` | Date | Rango del sprint (`2026-12-01` – `2026-12-08`) |
+| `Fecha fin` | Date | Fecha objetivo de cierre (`2026-12-01` – `2026-12-08`, entrega límite martes `08/12/2026 23:59`) |
 
 ---
 
@@ -60,11 +60,11 @@ Crear estos campos en **Project Settings → Custom fields**:
 - **Filter:** `status:"Ready","In Progress","In Review"`
 - **Uso:** vista proyectada durante la Daily de 10–15 min para revisar qué pasó a `Done`, qué sigue `In Progress` y qué está bloqueado en `In Review`.
 
-### Vista 5: `Roadmap Semanal (01/12 – 07/12)`
+### Vista 5: `Roadmap Semanal (01/12 – 08/12)`
 - **Layout:** `Roadmap`
 - **Date fields:** `Fecha inicio` → `Fecha fin`
 - **Group by:** `Fase`
-- **Zoom:** `Week` / `Month` centrado en `01/12` – `07/12` para controlar los checkpoints del Día 1 al Día 7.
+- **Zoom:** `Week` / `Month` centrado en `01/12` – `08/12` para controlar los checkpoints del Día 1 al Día 8 (entrega límite martes `08/12/2026 23:59`).
 
 ---
 

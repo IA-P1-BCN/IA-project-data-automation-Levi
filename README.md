@@ -75,6 +75,7 @@ IA-project-data-automation/
 ├── docs/
 │   ├── briefing.md                # Especificación original del proyecto
 │   └── plan-trabajo.md            # Plan de trabajo, reparto de cargas y dailies
+├── obsidian-vault/                # Segundo Cerebro en Obsidian (MOCs, ADRs, tareas y dailies)
 ├── output/                        # CSV generados (ignorado por Git)
 ├── .github/                       # Workflows CI/CD, plantillas de issues/PR y Kanban
 ├── requirements.txt
@@ -166,6 +167,19 @@ Para crear automáticamente las etiquetas, los 22 issues del backlog (`T-01`..`T
 gh auth refresh -s project
 .\scripts\setup_github_kanban.ps1
 ```
+
+---
+
+## 🧠 Segundo Cerebro en Obsidian (`obsidian-vault/`)
+
+La documentación viva del proyecto está organizada como un **Vault de Obsidian** en [`obsidian-vault/`](obsidian-vault/) para navegar la arquitectura, las decisiones técnicas (ADRs), las 22 tareas (`T-01`..`T-22`) y los checkpoints diarios hacia la **entrega límite del martes 08/12/2026 a las 23:59**.
+
+- **Cómo abrirlo:** en Obsidian elige **Open folder as vault** y selecciona la carpeta `obsidian-vault/` (solo los archivos locales `workspace.json` y `workspace-mobile.json` se excluyen en `.gitignore`).
+- **Mapas y puntos de entrada clave:**
+  - [`00-Home/MOC-Proyecto-Olist.md`](obsidian-vault/00-Home/MOC-Proyecto-Olist.md) — Índice maestro del proyecto y navegación por áreas.
+  - [`00-Home/Roadmap-Entrega-2026-12-08.md`](obsidian-vault/00-Home/Roadmap-Entrega-2026-12-08.md) — Cronograma de 8 días (`01/12` – `08/12/2026 23:59`) y checkpoints diarios.
+  - [`00-Home/Mapa-Mental-Arquitectura.canvas`](obsidian-vault/00-Home/Mapa-Mental-Arquitectura.canvas) — Canvas visual con flujo técnico, control de grano y pilares de entrega.
+  - [`03-Tareas/MOC-Tareas-y-Kanban.md`](obsidian-vault/03-Tareas/MOC-Tareas-y-Kanban.md) — Backlog completo (`T-01`..`T-22`), dependencias y balance de 15 h Core/Dev.
 
 ---
 

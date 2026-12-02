@@ -1,0 +1,168 @@
+{
+  "nodes": [
+    {
+      "id": "node-mysql",
+      "type": "text",
+      "x": -760,
+      "y": 0,
+      "width": 320,
+      "height": 340,
+      "color": "4",
+      "text": "## 🗄️ MySQL Olist (9 Tablas)\n- `orders` (99.441)\n- `customers` (99.441)\n- `order_items` (112.650)\n- `order_payments` (103.886)\n- `order_reviews` (99.224)\n- `products` (32.951)\n- `sellers` (3.095)\n- `geolocation` (1.000.163)\n- `categoria_traduccion` (71)\n\nCarga: `scripts/load_olist_mysql.py`"
+    },
+    {
+      "id": "node-sql",
+      "type": "text",
+      "x": -360,
+      "y": 0,
+      "width": 340,
+      "height": 340,
+      "color": "5",
+      "text": "## 📜 4 SQL CTEs (`queries/*.sql`)\nPre-agregación anti-trampa del grano (~26%):\n1. `entregas_retrasos.sql` (grano `order_id`)\n2. `clientes_actividad.sql` (grano `customer_unique_id`)\n3. `catalogo_productos.sql` (grano `product_id`, sin `order_payments`)\n4. `vendedores.sql` (grano `seller_id`, sin `order_payments`)"
+    },
+    {
+      "id": "node-etl",
+      "type": "text",
+      "x": 60,
+      "y": 0,
+      "width": 360,
+      "height": 340,
+      "color": "3",
+      "text": "## ⚙️ Motor ETL (`src/olist_ETL.py`)\n- `main.py` + `src/config.py` (`.env` → SQLAlchemy)\n- Validación automática del grano:\n  - 0 duplicados/nulos en PK\n  - Cuadre `order_payments` y `order_items` (±0,01 R$)\n  - Lanza `GrainValidationError` si falla\n- **Escritura atómica**: `.tmp` → `output/*.csv`"
+    },
+    {
+      "id": "node-csv",
+      "type": "text",
+      "x": 500,
+      "y": 0,
+      "width": 320,
+      "height": 340,
+      "color": "2",
+      "text": "## 📂 4 CSVs en `output/`\n1. `entregas_retrasos.csv` (99.441)\n2. `clientes_actividad.csv` (~96.096)\n3. `catalogo_productos.csv` (32.951)\n4. `vendedores.csv` (3.095)\n\nContrato estricto de columnas y tipos (fechas, enteros, floats)."
+    },
+    {
+      "id": "node-dashboard",
+      "type": "text",
+      "x": 900,
+      "y": 0,
+      "width": 380,
+      "height": 340,
+      "color": "6",
+      "text": "## 📊 Dashboard (`dashboard/app.py`)\n- `@st.cache_data` con huella `mtime_ns`\n- **5 KPIs** (`st.metric`): Facturación, Pedidos, AOV, % Retraso, Reseña media\n- **4 Ejes Plotly**: Clientes, Geografía, Tiempo, Vendedores/Categorías\n- **4 Filtros**: Año, UF, Estado pedido, Categoría\n- **Extras P2**: Tabla CSV, Mapa Brasil, Botón ETL"
+    },
+    {
+      "id": "node-cicd",
+      "type": "text",
+      "x": -760,
+      "y": 440,
+      "width": 420,
+      "height": 260,
+      "color": "4",
+      "text": "## 🛡️ CI/CD y Calidad (`.github/workflows/`)\n- **`ci.yml`** (3 gates):\n  1. `lint-and-audit`: Ruff + `scripts/ci_audit.py`\n  2. `unit-and-dashboard-tests`: `unittest` + `AppTest`\n  3. `mysql8-e2e-grain-check`: servicio `mysql:8.0` + `main.py`\n- **`cd.yml`**: `olist-delivery-bundle` + `EVALUATION_REPORT.md` + Release `v*`"
+    },
+    {
+      "id": "node-team",
+      "type": "text",
+      "x": -260,
+      "y": 440,
+      "width": 460,
+      "height": 260,
+      "color": "5",
+      "text": "## 👥 Equipo (4 Devs · 15 h Core/Dev)\n- **Dev 1** (15 h): Infra, MySQL, `config.py`, `main.py`, README, Entrega\n- **Dev 2** (15 h): Grano/KPIs, 4 SQL CTEs, Auditoría 1:1\n- **Dev 3** (15 h + 2 h P2): Mocks QA, `olist_ETL.py`, QA E2E, Botón ETL\n- **Dev 4** (15 h + 4 h P2): `dashboard/app.py`, KPIs, 4 Plotly, UX, Tabla/Mapa"
+    },
+    {
+      "id": "node-delivery",
+      "type": "text",
+      "x": 280,
+      "y": 440,
+      "width": 460,
+      "height": 260,
+      "color": "1",
+      "text": "## 🏁 Entrega Límite: Mar 08/12/2026 23:59\n- **Ventana:** `01/12/2026` → `08/12/2026 23:59` (8 días)\n- **HOY:** Miércoles `02/12/2026` ([[2026-12-02]])\n- **Freeze & Cuadre 1:1:** MySQL = CSV = Dashboard ([[T-18]])\n- **Cierre PRs & Demo:** Checklist briefing 100% antes 23:59 ([[T-19]])"
+    },
+    {
+      "id": "node-vault",
+      "type": "text",
+      "x": 820,
+      "y": 440,
+      "width": 460,
+      "height": 260,
+      "color": "6",
+      "text": "## 🧠 Navegación en Obsidian\n- [[MOC-Proyecto-Olist]]\n- [[Roadmap-Entrega-2026-12-08]]\n- [[Grano-y-Trampa-del-Grano]]\n- [[Consultas-SQL-y-CTEs]]\n- [[Dashboard-Streamlit]]\n- [[CI-CD-y-Calidad]]\n- [[MOC-Tareas-y-Kanban]]"
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge-mysql-sql",
+      "fromNode": "node-mysql",
+      "fromSide": "right",
+      "toNode": "node-sql",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "9 tablas"
+    },
+    {
+      "id": "edge-sql-etl",
+      "fromNode": "node-sql",
+      "fromSide": "right",
+      "toNode": "node-etl",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "4 CTEs pre-agregadas"
+    },
+    {
+      "id": "edge-etl-csv",
+      "fromNode": "node-etl",
+      "fromSide": "right",
+      "toNode": "node-csv",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "Validación ±0,01 R$"
+    },
+    {
+      "id": "edge-csv-dashboard",
+      "fromNode": "node-csv",
+      "fromSide": "right",
+      "toNode": "node-dashboard",
+      "toSide": "left",
+      "toEnd": "arrow",
+      "label": "@st.cache_data"
+    },
+    {
+      "id": "edge-cicd-etl",
+      "fromNode": "node-cicd",
+      "fromSide": "top",
+      "toNode": "node-etl",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "Ruff + MySQL 8.0 E2E"
+    },
+    {
+      "id": "edge-team-etl",
+      "fromNode": "node-team",
+      "fromSide": "top",
+      "toNode": "node-etl",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "GitHub Flow (PRs)"
+    },
+    {
+      "id": "edge-delivery-dashboard",
+      "fromNode": "node-delivery",
+      "fromSide": "top",
+      "toNode": "node-dashboard",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "Validación 1:1 y Demo"
+    },
+    {
+      "id": "edge-vault-dashboard",
+      "fromNode": "node-vault",
+      "fromSide": "top",
+      "toNode": "node-dashboard",
+      "toSide": "bottom",
+      "toEnd": "arrow",
+      "label": "Documentación viva"
+    }
+  ]
+}
