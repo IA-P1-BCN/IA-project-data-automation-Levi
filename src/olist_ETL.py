@@ -11,7 +11,7 @@ from typing import Any
 
 import pandas as pd
 from sqlalchemy import text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from src.config import DatabaseConfig, get_config, get_engine
 
@@ -184,8 +184,12 @@ def load_sql_query(queries_dir: Path, sql_filename: str) -> str:
     return query_text
 
 
-def fetch_control_totals(engine: Engine) -> dict[str, float | int]:
-    """Obtiene totales de control directamente de las tablas fuente de MySQL."""
+def fetch_control_totals(connectable: Connection | Engine) -> dict[str, float | int]:
+    """Obtiene totales de control directamente de las tablas fuente de MySQL.
+
+    Acepta una `Connection` para leer dentro de la misma transacción que las consultas
+    del ETL (snapshot consistente) o un `Engine` para una lectura independiente.
+    """
     control_sql = text(
         """
         SELECT
@@ -198,8 +202,11 @@ def fetch_control_totals(engine: Engine) -> dict[str, float | int]:
             (SELECT COUNT(*) FROM sellers) AS total_sellers
         """
     )
-    with engine.connect() as connection:
-        row = connection.execute(control_sql).mappings().one()
+    if isinstance(connectable, Engine):
+        with connectable.connect() as connection:
+            row = connection.execute(control_sql).mappings().one()
+    else:
+        row = connectable.execute(control_sql).mappings().one()
 
     return {
         "total_orders": int(row["total_orders"]),
@@ -225,7 +232,12 @@ def transform_dataset(name: str, df: pd.DataFrame) -> pd.DataFrame:
 
     for col in spec.int_cols:
         if col in result.columns:
-            result[col] = pd.to_numeric(result[col], errors="coerce").fillna(0).astype("int64")
+            # Int64 (nullable) conserva los NULL: rellenarlos con 0 ocultaría datos ausentes
+            # (p. ej. un año de compra inexistente exportado como 0).
+            result[col] = pd.to_numeric(result[col], errors="coerce").round().astype("Int64")
+            null_count = int(result[col].isna().sum())
+            if null_count > 0:
+                logger.warning("[%s] %d valores nulos o no numéricos en la columna entera '%s'.", name, null_count, col)
 
     for col in spec.float_cols:
         if col in result.columns:
@@ -397,9 +409,15 @@ def validate_financial_reconciliation(
 
 
 def export_datasets_atomically(datasets: dict[str, pd.DataFrame], output_dir: Path) -> dict[str, Path]:
-    """Escribe todos los CSV en archivos temporales y los promueve atómicamente."""
+    """Escribe los CSV en temporales y los promueve como conjunto: o se actualizan todos o ninguno.
+
+    Cada `os.replace` es atómico por archivo; para que el conjunto también lo sea, los CSV
+    anteriores se respaldan en `.bak` y, si falla cualquier promoción, se restauran todos.
+    """
     output_dir.mkdir(parents=True, exist_ok=True)
     staged_files: list[tuple[Path, Path]] = []
+    backups: list[tuple[Path, Path]] = []
+    promoted: list[Path] = []
     exported_paths: dict[str, Path] = {}
 
     try:
@@ -407,17 +425,29 @@ def export_datasets_atomically(datasets: dict[str, pd.DataFrame], output_dir: Pa
             spec = DATASET_SPECS[name]
             final_path = output_dir / spec.output_file
             tmp_path = output_dir / f".{spec.output_file}.tmp"
-            df.to_csv(tmp_path, index=False, encoding="utf-8")
             staged_files.append((tmp_path, final_path))
+            df.to_csv(tmp_path, index=False, encoding="utf-8")
             exported_paths[name] = final_path
 
         for tmp_path, final_path in staged_files:
+            if final_path.exists():
+                backup_path = final_path.with_name(f".{final_path.name}.bak")
+                os.replace(final_path, backup_path)
+                backups.append((backup_path, final_path))
             os.replace(tmp_path, final_path)
+            promoted.append(final_path)
     except Exception:
+        # Rollback: retirar lo promovido, restaurar las versiones anteriores y limpiar temporales
+        for final_path in promoted:
+            final_path.unlink(missing_ok=True)
+        for backup_path, final_path in backups:
+            os.replace(backup_path, final_path)
         for tmp_path, _ in staged_files:
-            if tmp_path.exists():
-                tmp_path.unlink(missing_ok=True)
+            tmp_path.unlink(missing_ok=True)
         raise
+
+    for backup_path, _ in backups:
+        backup_path.unlink(missing_ok=True)
 
     return exported_paths
 
@@ -432,19 +462,27 @@ def run_etl(
     cfg = config or get_config()
     db_engine = engine or get_engine(cfg)
 
-    logger.info("Extrayendo totales de control desde MySQL (%s)...", cfg.database)
-    controls = fetch_control_totals(db_engine)
+    # Se leen todas las consultas antes de conectar: un .sql ausente falla sin tocar MySQL
+    queries = {name: load_sql_query(cfg.queries_dir, spec.sql_file) for name, spec in DATASET_SPECS.items()}
 
     datasets: dict[str, pd.DataFrame] = {}
     grain_report: dict[str, dict[str, Any]] = {}
+    raw_frames: dict[str, pd.DataFrame] = {}
+
+    # Totales de control y las 4 consultas en UNA transacción REPEATABLE READ: InnoDB fija el
+    # snapshot en la primera lectura, así que una carga concurrente no provoca falsos descuadres.
+    with db_engine.connect() as connection:
+        connection = connection.execution_options(isolation_level="REPEATABLE READ")
+        with connection.begin():
+            logger.info("Extrayendo totales de control desde MySQL (%s)...", cfg.database)
+            controls = fetch_control_totals(connection)
+
+            for name, spec in DATASET_SPECS.items():
+                logger.info("Ejecutando consulta %s...", spec.sql_file)
+                raw_frames[name] = pd.read_sql_query(text(queries[name]), connection)
 
     for name, spec in DATASET_SPECS.items():
-        logger.info("Ejecutando consulta %s...", spec.sql_file)
-        query_sql = load_sql_query(cfg.queries_dir, spec.sql_file)
-        with db_engine.connect() as connection:
-            raw_df = pd.read_sql_query(text(query_sql), connection)
-
-        transformed_df = transform_dataset(name, raw_df)
+        transformed_df = transform_dataset(name, raw_frames[name])
         grain_report[name] = validate_dataset_grain(
             name=name,
             df=transformed_df,

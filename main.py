@@ -3,12 +3,25 @@
 from __future__ import annotations
 
 import logging
+import sys
 from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from src.config import get_config, get_engine, test_connection
 from src.olist_ETL import GrainValidationError, run_etl
+
+
+def _configure_utf8_output() -> None:
+    """Fuerza UTF-8 en stdout/stderr para que los acentos no se corrompan al redirigir la salida.
+
+    En Windows, la salida redirigida a un archivo o pipe usa la página de códigos local (cp1252);
+    en una consola interactiva Python ya escribe Unicode y este cambio no la afecta.
+    """
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
 
 
 def _configure_logging() -> None:
@@ -45,6 +58,7 @@ def _print_summary(report: dict) -> None:
 
 def main() -> int:
     """Orquesta la configuración, prueba de conexión, ejecución ETL y manejo de errores."""
+    _configure_utf8_output()
     _configure_logging()
     logger = logging.getLogger("main")
 

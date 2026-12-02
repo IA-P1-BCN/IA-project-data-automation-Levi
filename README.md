@@ -63,7 +63,10 @@ IA-project-data-automation/
 │   ├── catalogo_productos.sql     # Grano producto (product_id)
 │   └── vendedores.sql             # Grano vendedor (seller_id)
 ├── scripts/
-│   └── load_olist_mysql.py        # Carga reproducible de los 9 CSV de Kaggle a MySQL
+│   ├── load_olist_mysql.py        # Carga reproducible de los 9 CSV de Kaggle a MySQL (con índices)
+│   ├── ci_seed_mysql.py           # Datos sintéticos para el E2E de MySQL 8.0 en CI/CD
+│   ├── ci_audit.py                # Auditoría de estructura, seguridad y contratos SQL (CI/CD)
+│   └── setup_github_kanban.ps1    # Aprovisiona etiquetas y tablero Kanban en GitHub
 ├── dashboard/
 │   ├── app.py                     # Dashboard Streamlit + Plotly (5 KPIs, 4 ejes, 4 filtros + extras)
 │   └── README.md                  # Guía específica del dashboard
@@ -73,7 +76,9 @@ IA-project-data-automation/
 │   ├── briefing.md                # Especificación original del proyecto
 │   └── plan-trabajo.md            # Plan de trabajo, reparto de cargas y dailies
 ├── output/                        # CSV generados (ignorado por Git)
+├── .github/                       # Workflows CI/CD, plantillas de issues/PR y Kanban
 ├── requirements.txt
+├── pyproject.toml                 # Configuración de Ruff
 ├── .env.example                   # Plantilla de variables de entorno
 └── .gitignore
 ```

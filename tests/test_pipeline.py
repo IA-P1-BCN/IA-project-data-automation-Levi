@@ -376,6 +376,77 @@ class TestGrainAndReconciliation(unittest.TestCase):
 
             self.assertEqual(list(output_dir.glob("*.csv")), [])
 
+    def test_transform_keeps_null_integers_instead_of_filling_with_zero(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        raw = datasets["entregas_retrasos"].copy()
+        raw["anio_compra"] = raw["anio_compra"].astype("object")
+        raw.loc[0, "anio_compra"] = None
+
+        with self.assertLogs("src.olist_ETL", level="WARNING") as logs:
+            transformed = transform_dataset("entregas_retrasos", raw)
+
+        self.assertTrue(pd.isna(transformed.loc[0, "anio_compra"]))
+        self.assertEqual(str(transformed["anio_compra"].dtype), "Int64")
+        self.assertIn("anio_compra", "\n".join(logs.output))
+
+    def test_export_rolls_back_all_csvs_when_a_promotion_fails(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+            previous = {p.name: p.read_bytes() for p in output_dir.glob("*.csv")}
+
+            changed = {name: df.iloc[:1] for name, df in datasets.items()}
+            real_replace = os.replace
+            promotions = {"count": 0}
+
+            def failing_replace(src, dst):
+                # Falla al promover el segundo CSV (.tmp -> final), tras haber promovido el primero
+                if str(src).endswith(".tmp"):
+                    promotions["count"] += 1
+                    if promotions["count"] == 2:
+                        raise OSError("disco lleno simulado")
+                return real_replace(src, dst)
+
+            with patch("src.olist_ETL.os.replace", side_effect=failing_replace):
+                with self.assertRaises(OSError):
+                    export_datasets_atomically(changed, output_dir)
+
+            current = {p.name: p.read_bytes() for p in output_dir.glob("*.csv")}
+            self.assertEqual(current, previous)
+            self.assertEqual([p.name for p in output_dir.iterdir() if p.name.startswith(".")], [])
+
+    def test_run_etl_reads_controls_and_queries_in_a_single_transaction(self) -> None:
+        datasets, controls = _build_synthetic_datasets()
+        ordered_frames = [datasets[name] for name in DATASET_SPECS]
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            cfg = DatabaseConfig(
+                host="localhost",
+                port=3306,
+                user="root",
+                password="pwd",
+                database="olist",
+                output_dir=Path(tmp_dir),
+                queries_dir=PROJECT_ROOT / "queries",
+            )
+            fake_engine = MagicMock()
+            connection = fake_engine.connect.return_value.__enter__.return_value
+            tx_connection = connection.execution_options.return_value
+
+            with (
+                patch("src.olist_ETL.fetch_control_totals", return_value=controls) as fetch_mock,
+                patch("src.olist_ETL.pd.read_sql_query", side_effect=ordered_frames) as read_mock,
+            ):
+                run_etl(config=cfg, engine=fake_engine)
+
+            fake_engine.connect.assert_called_once()
+            connection.execution_options.assert_called_once_with(isolation_level="REPEATABLE READ")
+            tx_connection.begin.assert_called_once()
+            fetch_mock.assert_called_once_with(tx_connection)
+            for call in read_mock.call_args_list:
+                self.assertIs(call.args[1], tx_connection)
+
     def test_run_etl_and_main_success(self) -> None:
         datasets, controls = _build_synthetic_datasets()
         ordered_frames = [datasets[name] for name in DATASET_SPECS]
@@ -515,6 +586,25 @@ class TestStreamlitDashboard(unittest.TestCase):
                 success_texts = [element.value for element in at.sidebar.success]
                 self.assertIn("ETL actualizado en 1.50 s.", success_texts)
 
+    def test_state_filter_offers_states_that_only_have_sellers(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        # MG solo existe como estado de vendedor (ningún cliente de MG)
+        datasets["vendedores"].loc[datasets["vendedores"]["seller_id"] == "sell-2", "seller_state"] = "MG"
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                state_filter = at.sidebar.multiselect(key="filter_states")
+                self.assertIn("MG", state_filter.options)
+                self.assertIn("SP", state_filter.options)
+
+                state_filter.select("MG")
+                at.run()
+                self.assertFalse(at.exception)
+
     def test_dashboard_warns_gracefully_when_csvs_are_missing(self) -> None:
         with tempfile.TemporaryDirectory() as empty_dir:
             with patch.dict(os.environ, {"OUTPUT_DIR": empty_dir}):
@@ -524,6 +614,27 @@ class TestStreamlitDashboard(unittest.TestCase):
 
                 self.assertFalse(at.exception)
                 self.assertGreaterEqual(len(at.warning), 1)
+
+
+class TestKaggleLoader(unittest.TestCase):
+    """Verifica que el cargador cree columnas indexables e índices sobre las claves de JOIN."""
+
+    def test_id_columns_are_varchar_and_join_keys_get_indexes(self) -> None:
+        import scripts.load_olist_mysql as loader
+
+        df = pd.DataFrame({"order_id": ["a"], "customer_id": ["b"], "order_status": ["delivered"]})
+        dtypes = loader.sql_dtypes_for(df)
+        self.assertEqual(set(dtypes), {"order_id", "customer_id"})
+        self.assertEqual(dtypes["order_id"].length, 64)
+
+        for table in loader.OLIST_TABLES.values():
+            for statement in loader.index_statements(table):
+                self.assertRegex(statement, rf"^CREATE INDEX idx_{table}_\w+ ON {table} \(")
+        self.assertIn(
+            "CREATE INDEX idx_order_items_seller_id ON order_items (seller_id)",
+            loader.index_statements("order_items"),
+        )
+        self.assertEqual(loader.index_statements("geolocation"), [])
 
 
 if __name__ == "__main__":
