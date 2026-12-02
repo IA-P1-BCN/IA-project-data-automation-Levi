@@ -28,3 +28,7 @@ Query-Uv/
 # Sistema operativo
 .DS_Store
 Thumbs.db
+
+# Obsidian (estado local de interfaz únicamente)
+obsidian-vault/.obsidian/workspace.json
+obsidian-vault/.obsidian/workspace-mobile.json

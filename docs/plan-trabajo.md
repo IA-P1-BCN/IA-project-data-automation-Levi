@@ -1,7 +1,7 @@
 # 📋 Plan de Trabajo — Automatización MySQL → Python → Dashboard (Olist)
 
 > **Fuente de verdad:** [`docs/briefing.md`](./briefing.md)  
-> **Ventana de ejecución:** 1 semana (`01/12` – `07/12`)  
+> **Ventana de ejecución:** 8 días (`01/12` – `08/12/2026 23:59`, entrega límite martes 08/12/2026 23:59)  
 > **Rama de planificación:** `docs/work-plan` (basada en `main`)
 
 ---
@@ -71,7 +71,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 - **T-04 (P0):** Implementar `src/config.py` (carga de `.env` con `python-dotenv`, validación de variables obligatorias y creación del `Engine` de SQLAlchemy).
 - **T-05 (P1):** Definir la especificación de pruebas de QA y crear un generador temporal de CSV mock (respetando el contrato de T-01) para desbloquear el desarrollo del Dashboard en paralelo desde el Día 2.
 
-#### Fase 2: SQL y ETL con validación de grano (`02/12 – 05/12`)
+#### Fase 2: SQL y ETL con validación de grano (`02/12 – 06/12`)
 - **T-06 (P0):** Escribir `queries/entregas_retrasos.sql` y `queries/clientes_actividad.sql` usando CTEs pre-agregadas por `order_id` antes de unir con `orders` y `customers`.
 - **T-07 (P0):** Escribir `queries/catalogo_productos.sql` y `queries/vendedores.sql` usando CTEs pre-agregadas sin cruzar `order_items` con `order_payments`, e incluyendo `LEFT JOIN categoria_traduccion`.
 - **T-08 (P0):** Implementar el motor ETL en `src/olist_ETL.py`: lectura parametrizada de `queries/*.sql`, ejecución contra MySQL, tipado consistente de fechas/numéricos y escritura atómica en `output/*.csv`.
@@ -79,7 +79,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 - **T-10 (P0):** Ejecutar auditoría SQL independiente directamente en MySQL (totales, nulos, duplicados, % retrasos) y contrastar 1:1 contra los CSV generados.
 - **T-11 (P0):** Implementar `main.py` como punto de entrada único (`python main.py`) con logs legibles por etapa, resumen de filas/cuadres y manejo claro de errores (conexión BD, SQL faltante, fallo de grano).
 
-#### Fase 3: Dashboard Streamlit (`02/12 – 06/12`)
+#### Fase 3: Dashboard Streamlit (`02/12 – 07/12`)
 - **T-12 (P0):** Construir la base de `dashboard/app.py`: carga de los 4 CSV con `@st.cache_data`, aviso claro si falta `output/*.csv` y barra lateral con **≥ 2 filtros interactivos** (implementaremos 4: `Año de compra`, `Estado / UF`, `Estado del pedido` y `Categoría`).
 - **T-13 (P0):** Implementar la fila superior de **KPIs con `st.metric`** (5 KPIs: Facturación total, Total pedidos, Ticket medio, % entregas con retraso y Puntuación media de reseñas) recalculados dinámicamente según los filtros.
 - **T-14 (P0):** Implementar **≥ 4 gráficos Plotly** cubriendo los 4 ejes obligatorios del análisis y conectarlos a los CSV reales de `output/`:
@@ -89,13 +89,13 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
   4. **Eje Vendedores / Categorías:** Top categorías por ingresos y puntuación media (`catalogo_productos.csv`) + Top vendedores por volumen/ingresos y tasa de retraso (`vendedores.csv`).
 - **T-15 (P1):** Pulido UX/UI del dashboard (manejo de filtros sin resultados, formato monetario `R$`, títulos y tooltips claros) y redacción de `dashboard/README.md`.
 
-#### Fase 4: Auditoría end-to-end, QA y Documentación (`05/12 – 07/12`)
+#### Fase 4: Auditoría end-to-end, QA y Documentación (`06/12 – 08/12 23:59`)
 - **T-16 (P0):** Pruebas end-to-end completas (`python main.py` → `streamlit run dashboard/app.py`), pruebas de casos borde (filtros combinados vacíos, falta de `.env`, fallo simulado de duplicado) y auditoría de seguridad (`.env` y `output/` fuera de Git).
 - **T-17 (P0):** Redactar `README.md` completo: descripción, grano exacto, KPIs y fórmulas, requisitos, carga de MySQL, uso de `.env.example`, explicación de la automatización y comandos de ejecución.
 - **T-18 (P1):** Validación final cruzada de cifras (MySQL = CSV `output/` = KPIs del Dashboard sin filtros) y firma de verificación del grano.
 - **T-19 (P1):** Cierre de todos los PRs en `main`, verificación final del checklist de `docs/briefing.md` y ensayo de demo de 5 minutos.
 
-#### Fase 5: Extras opcionales (`06/12 – 07/12`) — *Solo tras completar P0 y P1*
+#### Fase 5: Extras opcionales (`07/12 – 08/12`) — *Solo tras completar P0 y P1*
 - **T-20 (P2):** Tabla resumen interactiva ordenable y descargable en CSV (`st.dataframe` + `st.download_button`).
 - **T-21 (P2):** Mapa coroplético de Brasil con la facturación por estado (`UF`) en Plotly.
 - **T-22 (P2):** Botón en el dashboard para volver a ejecutar el ETL desde la interfaz con limpieza de `@st.cache_data` y feedback de estado.
@@ -121,7 +121,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 
 ---
 
-## 3. Tabla de distribución equitativa de cargas (`01/12` – `07/12`)
+## 3. Tabla de distribución equitativa de cargas (`01/12` – `08/12/2026 23:59`)
 
 ### 3.1 Planificación detallada de tareas
 | ID | Fase | Tarea | Prioridad | Responsable | Dependencias | Esfuerzo (h) | Fecha prevista |
@@ -132,22 +132,22 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 | T-04 | Fase 1 | Módulo `src/config.py` (lectura `.env` con `python-dotenv` y motor SQLAlchemy/MySQL) | P0 | Dev 1 | T-02, T-03 | 2 | 02/12 |
 | T-05 | Fase 1 | Especificación de reglas de QA y generador temporal de CSV mock (según contrato T-01) para desbloquear Dashboard en paralelo | P1 | Dev 3 | T-01, T-02 | 2 | 02/12 |
 | T-06 | Fase 2 | Consultas `queries/entregas_retrasos.sql` y `queries/clientes_actividad.sql` (CTEs pre-agregadas sin trampa del grano) | P0 | Dev 2 | T-01, T-03 | 4 | 02/12 – 03/12 |
-| T-07 | Fase 2 | Consultas `queries/catalogo_productos.sql` y `queries/vendedores.sql` (CTEs pre-agregadas + traducción de categorías) | P0 | Dev 2 | T-01, T-03 | 4 | 03/12 |
-| T-08 | Fase 2 | Desarrollo del motor ETL en `src/olist_ETL.py` (lectura `queries/*.sql`, extracción MySQL, tipado y exportación `output/*.csv`) | P0 | Dev 3 | T-04, T-06, T-07 | 5 | 03/12 – 04/12 |
-| T-09 | Fase 2 | Validación automática de grano y cuadre financiero en `src/olist_ETL.py` (0 duplicados PK + cuadre `order_payments` y `order_items`) | P0 | Dev 3 | T-08 | 4 | 04/12 |
-| T-10 | Fase 2 | Auditoría SQL independiente del grano y cifras baseline contra MySQL (verificación cruzada con CSV generados) | P0 | Dev 2 | T-06, T-07, T-09 | 3 | 04/12 – 05/12 |
-| T-11 | Fase 2 | Script orquestador `main.py` (ejecución con un comando, logging claro, manejo de errores y códigos de salida) | P0 | Dev 1 | T-08, T-09 | 3 | 04/12 – 05/12 |
+| T-07 | Fase 2 | Consultas `queries/catalogo_productos.sql` y `queries/vendedores.sql` (CTEs pre-agregadas + traducción de categorías) | P0 | Dev 2 | T-01, T-03 | 4 | 03/12 – 04/12 |
+| T-08 | Fase 2 | Desarrollo del motor ETL en `src/olist_ETL.py` (lectura `queries/*.sql`, extracción MySQL, tipado y exportación `output/*.csv`) | P0 | Dev 3 | T-04, T-06, T-07 | 5 | 04/12 – 05/12 |
+| T-09 | Fase 2 | Validación automática de grano y cuadre financiero en `src/olist_ETL.py` (0 duplicados PK + cuadre `order_payments` y `order_items`) | P0 | Dev 3 | T-08 | 4 | 05/12 |
+| T-10 | Fase 2 | Auditoría SQL independiente del grano y cifras baseline contra MySQL (verificación cruzada con CSV generados) | P0 | Dev 2 | T-06, T-07, T-09 | 3 | 05/12 – 06/12 |
+| T-11 | Fase 2 | Script orquestador `main.py` (ejecución con un comando, logging claro, manejo de errores y códigos de salida) | P0 | Dev 1 | T-08, T-09 | 3 | 05/12 – 06/12 |
 | T-12 | Fase 3 | Base de `dashboard/app.py`: carga CSV con `@st.cache_data`, control de errores y barra lateral con ≥ 2 filtros (Año, Estado, Estado pedido, Categoría) | P0 | Dev 4 | T-01, T-05 | 3 | 02/12 – 03/12 |
 | T-13 | Fase 3 | Panel superior de KPIs con `st.metric` (≥ 4 KPIs definidos) vinculados dinámicamente a los filtros | P0 | Dev 4 | T-12 | 3 | 03/12 – 04/12 |
-| T-14 | Fase 3 | Implementación de ≥ 4 gráficos Plotly cubriendo los 4 ejes (clientes, geografía, tiempo, vendedores/categorías) integrados con CSV reales | P0 | Dev 4 | T-11, T-13 | 6 | 04/12 – 05/12 |
-| T-15 | Fase 3 | Refinamiento visual UX/UI (estados vacíos, formato R$, tooltips) y guía `dashboard/README.md` | P1 | Dev 4 | T-14 | 3 | 05/12 – 06/12 |
-| T-16 | Fase 4 | Pruebas end-to-end (`python main.py` → `streamlit run dashboard/app.py`), casos borde, auditoría de seguridad (`.env`/`output/`) y QA final | P0 | Dev 3 | T-11, T-14 | 4 | 05/12 – 06/12 |
-| T-17 | Fase 4 | Documentación integral en `README.md` (grano, KPIs, instalación MySQL/Python, automatización y ejecución) | P0 | Dev 1 | T-10, T-15, T-16 | 3 | 06/12 |
-| T-18 | Fase 4 | Validación final de cifras (MySQL vs CSV vs Dashboard) y firma de auditoría de grano | P1 | Dev 2 | T-16, T-17 | 1 | 07/12 |
-| T-19 | Fase 4 | Cierre de PRs en `main`, verificación final del checklist de `docs/briefing.md` y ensayo de demo | P1 | Dev 1 | T-17, T-18 | 1 | 07/12 |
-| T-20 | Fase 5 | **Extra:** Tabla resumen ordenable y descargable en CSV (`st.dataframe` + `st.download_button`) | P2 | Dev 4 | T-16 | 1,5 | 06/12 – 07/12 |
-| T-21 | Fase 5 | **Extra:** Mapa coroplético de Brasil con facturación por estado (UF) | P2 | Dev 4 | T-16 | 2,5 | 06/12 – 07/12 |
-| T-22 | Fase 5 | **Extra:** Botón en dashboard para relanzar el ETL con limpieza de `@st.cache_data` | P2 | Dev 3 | T-16 | 2 | 07/12 |
+| T-14 | Fase 3 | Implementación de ≥ 4 gráficos Plotly cubriendo los 4 ejes (clientes, geografía, tiempo, vendedores/categorías) integrados con CSV reales | P0 | Dev 4 | T-11, T-13 | 6 | 05/12 – 06/12 |
+| T-15 | Fase 3 | Refinamiento visual UX/UI (estados vacíos, formato R$, tooltips) y guía `dashboard/README.md` | P1 | Dev 4 | T-14 | 3 | 06/12 – 07/12 |
+| T-16 | Fase 4 | Pruebas end-to-end (`python main.py` → `streamlit run dashboard/app.py`), casos borde, auditoría de seguridad (`.env`/`output/`) y QA final | P0 | Dev 3 | T-11, T-14 | 4 | 06/12 – 07/12 |
+| T-17 | Fase 4 | Documentación integral en `README.md` (grano, KPIs, instalación MySQL/Python, automatización y ejecución) | P0 | Dev 1 | T-10, T-15, T-16 | 3 | 07/12 |
+| T-18 | Fase 4 | Validación final de cifras (MySQL vs CSV vs Dashboard) y firma de auditoría de grano | P1 | Dev 2 | T-16, T-17 | 1 | 08/12 |
+| T-19 | Fase 4 | Cierre de PRs en `main`, verificación final del checklist de `docs/briefing.md` y ensayo de demo | P1 | Dev 1 | T-17, T-18 | 1 | 08/12 *(límite 23:59)* |
+| T-20 | Fase 5 | **Extra:** Tabla resumen ordenable y descargable en CSV (`st.dataframe` + `st.download_button`) | P2 | Dev 4 | T-16 | 1,5 | 07/12 – 08/12 |
+| T-21 | Fase 5 | **Extra:** Mapa coroplético de Brasil con facturación por estado (UF) | P2 | Dev 4 | T-16 | 2,5 | 07/12 – 08/12 |
+| T-22 | Fase 5 | **Extra:** Botón en dashboard para relanzar el ETL con limpieza de `@st.cache_data` | P2 | Dev 3 | T-16 | 2 | 07/12 – 08/12 |
 
 ### 3.2 Balance de horas por integrante
 | Integrante | Rol | Horas P0 | Horas P1 | Total Core (P0+P1) | Horas P2 (opcionales) | Total Máximo |
@@ -169,16 +169,17 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
   2. **Hoy:** ¿Qué tarea exacta voy a entregar hoy y en qué rama trabajo?
   3. **Bloqueos / Dependencias:** ¿Qué me frena (acceso MySQL, contrato CSV, revisión de PR, duda de grano)?
 
-### 4.2 Checkpoints diarios (Día 1 al Día 7)
+### 4.2 Checkpoints diarios (Día 1 al Día 8)
 | Día | Fecha | Checkpoint de cierre del día | Responsables clave |
 | :---: | :---: | :--- | :--- |
-| **Día 1** | 01/12 | Plan de trabajo, grano de los 4 datasets, KPIs y columnas CSV aprobados (T-01). Estructura base, `.gitignore` y `.env.example` listos en PR (T-02). Carga de MySQL iniciada (T-03). | Dev 2, Dev 1 |
-| **Día 2** | 02/12 | BD `olist` verificada con `99.441` pedidos en `orders` (T-03). `src/config.py` funcional (T-04). CSVs mock generados (T-05). Arrancan en paralelo las 4 SQL (T-06) y el esqueleto del dashboard (T-12). | Dev 1, Dev 3, Dev 2, Dev 4 |
-| **Día 3** | 03/12 | Las 4 consultas `queries/*.sql` completadas y revisadas en PR (T-06, T-07). Base de `dashboard/app.py` con filtros y KPIs funcionando sobre mocks (T-12, T-13). Motor ETL en desarrollo (T-08). | Dev 2, Dev 4, Dev 3 |
-| **Día 4** | 04/12 | `src/olist_ETL.py` con validación automática de grano y cuadre exacto contra `order_payments` y `order_items` (T-08, T-09). `main.py` generando los 4 CSV reales en `output/` (T-11). | Dev 3, Dev 1, Dev 4 |
-| **Día 5** | 05/12 | Auditoría SQL independiente aprobada (T-10). Los 4 gráficos Plotly del dashboard conectados a los CSV reales de `output/` (T-14). Inicio de pruebas E2E y UX (T-15, T-16). | Dev 2, Dev 4, Dev 3 |
-| **Día 6** | 06/12 | QA end-to-end y auditoría de seguridad cerrados (T-16). `dashboard/README.md` y `README.md` raíz completados (T-15, T-17). Decisión Go/No-Go para extras P2 (T-20..T-22). | Dev 3, Dev 4, Dev 1 |
-| **Día 7** | 07/12 | Cierre de extras P2 aprobados (si aplica). Validación final 1:1 MySQL vs CSV vs Dashboard (T-18). Todos los PRs fusionados en `main`, checklist del briefing al 100% y ensayo de demo (T-19). | Todo el equipo |
+| **Día 1** | Mar 01/12 | Plan de trabajo, grano de los 4 datasets, KPIs y columnas CSV aprobados (T-01). Estructura base, `.gitignore` y `.env.example` listos en PR (T-02). Inicio carga de MySQL (T-03). | Dev 2, Dev 1 |
+| **Día 2** | Mié 02/12 | BD `olist` verificada con `99.441` pedidos en `orders` (T-03). `src/config.py` funcional (T-04). CSVs mock QA generados (T-05). Arranque paralelo SQL (T-06) y base Dashboard (T-12), y puesta en marcha del Segundo Cerebro en Obsidian (`obsidian-vault/`). | Dev 1, Dev 3, Dev 2, Dev 4 |
+| **Día 3** | Jue 03/12 | Cierre T-06 (`entregas_retrasos.sql`, `clientes_actividad.sql`) y avance T-07. Cierre base del Dashboard (T-12) y arranque de KPIs `st.metric` sobre mocks (T-13). | Dev 2, Dev 4 |
+| **Día 4** | Vie 04/12 | Cierre T-07 (las 4 consultas `queries/*.sql` listas y revisadas en PR). Arranque del motor ETL `src/olist_ETL.py` (T-08). Cierre de KPIs `st.metric` sobre mocks (T-13). | Dev 2, Dev 3, Dev 4 |
+| **Día 5** | Sáb 05/12 | Cierre `src/olist_ETL.py` y validación automática de grano/cuadre exacto contra `order_payments` y `order_items` (T-08, T-09). Arranque auditoría SQL (T-10), `main.py` (T-11) e integración de los 4 gráficos Plotly con CSV reales (T-14). | Dev 3, Dev 2, Dev 1, Dev 4 |
+| **Día 6** | Dom 06/12 | Cierre auditoría SQL (T-10), `main.py` (T-11) y los 4 gráficos Plotly reales (T-14). Arranque pulido UX/UI, `dashboard/README.md` (T-15) y QA end-to-end/seguridad (T-16). | Dev 2, Dev 1, Dev 4, Dev 3 |
+| **Día 7** | Lun 07/12 | Cierre T-15 y T-16 (QA E2E y auditoría de seguridad en verde). `README.md` raíz integral (T-17). Decisión Go/No-Go y arranque de extras P2 (T-20, T-21, T-22). | Dev 4, Dev 3, Dev 1 |
+| **Día 8** | Mar 08/12 *(23:59)* | Cierre de extras P2 aprobados antes del freeze (T-20..T-22). Validación cruzada 1:1 MySQL vs CSV vs Dashboard (T-18). Cierre de todos los PRs en `main`, verificación 100% del checklist `docs/briefing.md`, ensayo de demo de 5 min y entrega oficial antes del martes `08/12/2026 23:59` (T-19). | Todo el equipo |
 
 ---
 
