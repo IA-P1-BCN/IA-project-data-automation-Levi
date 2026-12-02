@@ -1,6 +1,7 @@
 # IDEs y editores
 .idea/
 .vscode/
+.mcp.json
 
 # Entorno y credenciales (NUNCA subir a Git)
 .env

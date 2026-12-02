@@ -7,7 +7,9 @@ import sys
 from pathlib import Path
 
 import pandas as pd
-from sqlalchemy import text
+from sqlalchemy import String, text
+from sqlalchemy.engine import Engine
+from sqlalchemy.types import TypeEngine
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
@@ -28,6 +30,32 @@ OLIST_TABLES: dict[str, str] = {
 }
 EXPECTED_ORDERS_COUNT = 99441
 
+# Columnas de texto usadas en JOIN/GROUP BY: como VARCHAR (no TEXT) para poder indexarlas.
+# Los IDs de Olist son hashes hexadecimales de 32 caracteres.
+VARCHAR_COLUMNS: dict[str, int] = {
+    "customer_id": 64,
+    "customer_unique_id": 64,
+    "order_id": 64,
+    "product_id": 64,
+    "seller_id": 64,
+    "review_id": 64,
+    "product_category_name": 100,
+    "product_category_name_english": 100,
+}
+
+# Índices (no únicos, para no fallar ante duplicados del dataset, p. ej. review_id) sobre las
+# claves que usan las consultas de queries/*.sql y los totales de control del ETL.
+TABLE_INDEXES: dict[str, tuple[tuple[str, ...], ...]] = {
+    "customers": (("customer_id",), ("customer_unique_id",)),
+    "orders": (("order_id",), ("customer_id",)),
+    "order_items": (("order_id",), ("product_id",), ("seller_id",)),
+    "order_payments": (("order_id",),),
+    "order_reviews": (("order_id",),),
+    "products": (("product_id",), ("product_category_name",)),
+    "sellers": (("seller_id",),),
+    "categoria_traduccion": (("product_category_name",),),
+}
+
 
 def parse_args() -> argparse.Namespace:
     """Interpreta los argumentos CLI del cargador."""
@@ -41,6 +69,26 @@ def parse_args() -> argparse.Namespace:
         help="Directorio que contiene los CSV descomprimidos de Kaggle (por defecto: ./kaggle).",
     )
     return parser.parse_args()
+
+
+def sql_dtypes_for(df: pd.DataFrame) -> dict[str, TypeEngine]:
+    """Tipos SQL explícitos para las columnas clave presentes en el DataFrame."""
+    return {col: String(length) for col, length in VARCHAR_COLUMNS.items() if col in df.columns}
+
+
+def index_statements(table_name: str) -> list[str]:
+    """Sentencias CREATE INDEX para una tabla recién cargada (vacío si no tiene índices definidos)."""
+    return [
+        f"CREATE INDEX idx_{table_name}_{'_'.join(cols)} ON {table_name} ({', '.join(cols)})"
+        for cols in TABLE_INDEXES.get(table_name, ())
+    ]
+
+
+def create_indexes(engine: Engine, table_name: str) -> None:
+    """Crea los índices de la tabla (to_sql con replace la recrea sin ninguno)."""
+    with engine.begin() as connection:
+        for statement in index_statements(table_name):
+            connection.execute(text(statement))
 
 
 def load_csvs_to_mysql(kaggle_dir: Path) -> int:
@@ -72,7 +120,15 @@ def load_csvs_to_mysql(kaggle_dir: Path) -> int:
         for col in df.columns:
             if col.endswith(("_date", "_timestamp", "_at")):
                 df[col] = pd.to_datetime(df[col], errors="coerce")
-        df.to_sql(table_name, engine, if_exists="replace", index=False, chunksize=10000)
+        df.to_sql(
+            table_name,
+            engine,
+            if_exists="replace",
+            index=False,
+            chunksize=10000,
+            dtype=sql_dtypes_for(df),
+        )
+        create_indexes(engine, table_name)
         print(f"  - {table_name:<22} -> {len(df):>9,} filas cargadas desde {csv_name}")
 
     with engine.connect() as connection:

@@ -141,13 +141,18 @@ def compute_order_kpis(df_orders: pd.DataFrame) -> dict[str, float | int]:
 def render_sidebar_controls(
     df_orders: pd.DataFrame,
     df_products: pd.DataFrame,
+    df_sellers: pd.DataFrame,
 ) -> tuple[list[int], list[str], list[str], list[str]]:
     """Renderiza filtros globales y el botón opcional de re-ejecución del ETL."""
     st.sidebar.header("🔎 Filtros interactivos")
     st.sidebar.caption("Deja un filtro vacío para incluir todos los valores.")
 
     years_options = sorted(df_orders["anio_compra"].dropna().astype(int).unique().tolist())
-    states_options = sorted(df_orders["customer_state"].dropna().astype(str).unique().tolist())
+    # El filtro UF se aplica a clientes (customer_state) y a vendedores (seller_state):
+    # las opciones deben cubrir ambos, o un estado con solo vendedores no sería seleccionable.
+    states_options = sorted(
+        set(df_orders["customer_state"].dropna().astype(str)) | set(df_sellers["seller_state"].dropna().astype(str))
+    )
     status_options = sorted(df_orders["order_status"].dropna().astype(str).unique().tolist())
     category_options = sorted(df_products["categoria_en"].dropna().astype(str).unique().tolist())
 
@@ -162,6 +167,7 @@ def render_sidebar_controls(
         options=states_options,
         default=[],
         key="filter_states",
+        help="Filtra pedidos y clientes por el estado del cliente, y vendedores por el estado del vendedor.",
     )
     selected_statuses = st.sidebar.multiselect(
         "Estado del pedido",
@@ -683,6 +689,7 @@ def main() -> None:
     selected_years, selected_states, selected_statuses, selected_categories = render_sidebar_controls(
         df_orders=df_orders,
         df_products=df_products,
+        df_sellers=df_sellers,
     )
 
     df_orders_filt = apply_order_filters(df_orders, selected_years, selected_states, selected_statuses)
