@@ -242,10 +242,10 @@ Todos los KPIs superiores del dashboard (`st.metric`) se calculan sobre el datas
 
 | # | KPI | Dataset fuente | Fórmula exacta | Formato |
 | :-: | :--- | :--- | :--- | :--- |
-| **1** | **Facturación total (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado)` *(sin filtros cuadra al céntimo con `SUM(order_payments.payment_value)`)* | `R$ 16.008.872,12` *(ejemplo formato)* |
+| **1** | **Facturación total (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado)` de pedidos no `canceled`/`unavailable` *(el CSV completo sí cuadra al céntimo con `SUM(order_payments.payment_value)`)* | `R$ 16.008.872,12` *(ejemplo formato)* |
 | **2** | **Total de pedidos** | `entregas_retrasos.csv` | `COUNT(order_id)` *(sin filtros = `99.441`)* | Entero con separador de miles |
 | **3** | **Ticket medio / AOV (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado) / COUNT(order_id)` *(si `COUNT = 0`, `0,00`)* | `R$ XXX,XX` |
-| **4** | **% de entregas con retraso** | `entregas_retrasos.csv` | `(COUNT(order_id WHERE es_retraso = 1) / COUNT(order_id WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL AND order_estimated_delivery_date IS NOT NULL)) * 100` *(donde `es_retraso = 1` si `order_delivered_customer_date > order_estimated_delivery_date`)* | `XX,XX %` |
+| **4** | **% de entregas con retraso** | `entregas_retrasos.csv` | `(COUNT(order_id WHERE es_retraso = 1) / COUNT(order_id WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL AND order_estimated_delivery_date IS NOT NULL)) * 100` *(donde `es_retraso = 1` si `DATE(order_delivered_customer_date) > DATE(order_estimated_delivery_date)`)* | `XX,XX %` |
 | **5** | **Puntuación media de reseñas** *(5º KPI recomendado)* | `entregas_retrasos.csv` | `AVG(review_score_medio)` sobre filas con `review_score_medio IS NOT NULL` | `X,XX / 5,0` |
 
 > **Métrica complementaria en el eje de Clientes:** **Tasa de clientes recurrentes (%)** = `(COUNT(customer_unique_id WHERE es_cliente_recurrente = 1) / COUNT(customer_unique_id)) * 100` sobre `clientes_actividad.csv`.
@@ -269,8 +269,8 @@ Todos los KPIs superiores del dashboard (`st.metric`) se calculan sobre el datas
 | `order_estimated_delivery_date` | `datetime` | Fecha estimada de entrega |
 | `dias_entrega_real` | `float` | Días entre compra y entrega real (nullable) |
 | `dias_entrega_estimada` | `float` | Días entre compra y fecha estimada |
-| `dias_retraso` | `float` | Diferencia en días (`real - estimada`; negativo = antes de tiempo) |
-| `es_retraso` | `int` (`0`/`1`) | `1` si `order_status = 'delivered'` y entrega real > estimada; `0` en caso contrario |
+| `dias_retraso` | `float` | Días naturales `DATEDIFF(real, estimada)` en pedidos entregados (negativo = antes de tiempo; nulo si no aplica) |
+| `es_retraso` | `int` (`0`/`1`) | `1` si `order_status = 'delivered'` y la fecha de entrega real es posterior al día estimado; `0` en caso contrario |
 | `num_items` | `int` | Cantidad de artículos del pedido (`COALESCE(..., 0)`) |
 | `importe_productos` | `float` | Suma de `order_items.price` del pedido |
 | `importe_flete` | `float` | Suma de `order_items.freight_value` del pedido |
@@ -288,7 +288,7 @@ Todos los KPIs superiores del dashboard (`st.metric`) se calculan sobre el datas
 | `customer_city` | `str` | Ciudad del pedido más reciente del cliente |
 | `customer_state` | `str` | Estado (`UF`) del pedido más reciente del cliente |
 | `num_pedidos` | `int` | Total de pedidos realizados por el cliente (`>= 1`) |
-| `es_cliente_recurrente` | `int` (`0`/`1`) | `1` si `num_pedidos > 1`, `0` si `num_pedidos = 1` |
+| `es_cliente_recurrente` | `int` (`0`/`1`) | `1` si tiene más de 1 pedido no `canceled`/`unavailable`; `0` en caso contrario |
 | `total_items` | `int` | Suma de artículos comprados en todos sus pedidos |
 | `gasto_total` | `float` | Suma de `total_pagado` de todos sus pedidos |
 | `ticket_medio` | `float` | `gasto_total / num_pedidos` |

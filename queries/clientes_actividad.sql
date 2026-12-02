@@ -31,6 +31,7 @@ pedidos_base AS (
         c.customer_city,
         c.customer_state,
         o.order_purchase_timestamp,
+        CASE WHEN o.order_status IN ('canceled', 'unavailable') THEN 0 ELSE 1 END AS es_pedido_valido,
         COALESCE(i.num_items, 0) AS num_items,
         COALESCE(p.total_pagado, 0.00) AS total_pagado,
         r.review_score_medio
@@ -59,7 +60,9 @@ clientes_agregados AS (
     SELECT
         customer_unique_id,
         COUNT(*) AS num_pedidos,
-        CASE WHEN COUNT(*) > 1 THEN 1 ELSE 0 END AS es_cliente_recurrente,
+        -- num_pedidos y gasto_total incluyen todos los pedidos (cuadran con orders y order_payments);
+        -- la recurrencia solo cuenta pedidos validos: un pedido cancelado no es una recompra.
+        CASE WHEN SUM(es_pedido_valido) > 1 THEN 1 ELSE 0 END AS es_cliente_recurrente,
         SUM(num_items) AS total_items,
         ROUND(SUM(total_pagado), 2) AS gasto_total,
         ROUND(SUM(total_pagado) / COUNT(*), 2) AS ticket_medio,

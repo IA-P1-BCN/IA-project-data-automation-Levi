@@ -115,11 +115,26 @@ def _delivered_mask(df_orders: pd.DataFrame) -> pd.Series:
     )
 
 
+NON_BILLABLE_STATUSES = ("canceled", "unavailable")
+
+
+def _billable_mask(df_orders: pd.DataFrame) -> pd.Series:
+    """Pedidos que cuentan como facturación: se excluyen los cancelados y no disponibles."""
+    return ~df_orders["order_status"].isin(NON_BILLABLE_STATUSES)
+
+
+def with_billable_revenue(df_orders: pd.DataFrame) -> pd.DataFrame:
+    """Añade `facturacion` = total_pagado de pedidos facturables (0 en cancelados/no disponibles)."""
+    return df_orders.assign(facturacion=df_orders["total_pagado"].fillna(0.0).where(_billable_mask(df_orders), 0.0))
+
+
 def compute_order_kpis(df_orders: pd.DataFrame) -> dict[str, float | int]:
     """Calcula los 5 KPIs principales sobre el dataset de grano pedido."""
     total_pedidos = int(len(df_orders))
-    facturacion_total = float(df_orders["total_pagado"].fillna(0.0).sum()) if total_pedidos > 0 else 0.0
-    ticket_medio = facturacion_total / total_pedidos if total_pedidos > 0 else 0.0
+    billable = _billable_mask(df_orders)
+    pedidos_facturables = int(billable.sum())
+    facturacion_total = float(df_orders.loc[billable, "total_pagado"].fillna(0.0).sum())
+    ticket_medio = facturacion_total / pedidos_facturables if pedidos_facturables > 0 else 0.0
 
     delivered_mask = _delivered_mask(df_orders)
     delivered_count = int(delivered_mask.sum())
@@ -253,9 +268,17 @@ def apply_seller_filters(df_sellers: pd.DataFrame, states: list[str]) -> pd.Data
 def render_kpi_row(kpis: dict[str, float | int]) -> None:
     """Renderiza los 5 KPIs principales en tarjetas `st.metric`."""
     col1, col2, col3, col4, col5 = st.columns(5)
-    col1.metric("Facturación total", format_brl(float(kpis["facturacion_total"])))
+    col1.metric(
+        "Facturación total",
+        format_brl(float(kpis["facturacion_total"])),
+        help="Pagos de pedidos no cancelados ni marcados como no disponibles.",
+    )
     col2.metric("Total de pedidos", format_int(int(kpis["total_pedidos"])))
-    col3.metric("Ticket medio (AOV)", format_brl(float(kpis["ticket_medio"])))
+    col3.metric(
+        "Ticket medio (AOV)",
+        format_brl(float(kpis["ticket_medio"])),
+        help="Facturación entre pedidos no cancelados ni no disponibles.",
+    )
     col4.metric("% Entregas con retraso", f"{float(kpis['pct_retraso']):.2f} %")
     col5.metric("Reseña media", f"{float(kpis['review_score_medio']):.2f} / 5,0")
 
@@ -328,11 +351,11 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         return
 
     # Mismo denominador que el KPI global: solo pedidos entregados con fechas completas
-    orders_geo = df_orders.assign(es_entregado=_delivered_mask(df_orders).astype("int64"))
+    orders_geo = with_billable_revenue(df_orders).assign(es_entregado=_delivered_mask(df_orders).astype("int64"))
     state_summary = (
         orders_geo.groupby("customer_state", as_index=False)
         .agg(
-            facturacion=("total_pagado", "sum"),
+            facturacion=("facturacion", "sum"),
             pedidos=("order_id", "count"),
             entregados=("es_entregado", "sum"),
             retrasos=("es_retraso", "sum"),
@@ -340,8 +363,8 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         .sort_values("facturacion", ascending=False)
     )
     state_summary["pct_retraso"] = (
-        (state_summary["retrasos"] / state_summary["entregados"].replace(0, pd.NA) * 100.0)
-        .astype("float64")
+        # where() deja NaN (float) donde no hay entregados: con pd.NA y todo a 0 astype(float) fallaba
+        (state_summary["retrasos"] / state_summary["entregados"].where(state_summary["entregados"] > 0) * 100.0)
         .fillna(0.0)
         .round(2)
     )
@@ -404,8 +427,8 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         st.plotly_chart(fig_map, width="stretch")
 
     city_summary = (
-        df_orders.groupby(["customer_city", "customer_state"], as_index=False)
-        .agg(facturacion=("total_pagado", "sum"), pedidos=("order_id", "count"))
+        orders_geo.groupby(["customer_city", "customer_state"], as_index=False)
+        .agg(facturacion=("facturacion", "sum"), pedidos=("order_id", "count"))
         .sort_values("facturacion", ascending=False)
         .head(15)
     )
@@ -434,8 +457,9 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
     delivered_only = df_orders[_delivered_mask(df_orders)].copy()
 
     monthly_orders = (
-        df_orders.groupby("mes_compra", as_index=False)
-        .agg(facturacion=("total_pagado", "sum"), pedidos=("order_id", "count"))
+        with_billable_revenue(df_orders)
+        .groupby("mes_compra", as_index=False)
+        .agg(facturacion=("facturacion", "sum"), pedidos=("order_id", "count"))
         .sort_values("mes_compra")
     )
 
@@ -617,16 +641,25 @@ def render_summary_table_tab(
     )
 
     if view_choice == "Resumen por Estado (UF)":
+        orders_rev = with_billable_revenue(df_orders).assign(es_facturable=_billable_mask(df_orders).astype("int64"))
         summary_df = (
-            df_orders.groupby("customer_state", as_index=False)
+            orders_rev.groupby("customer_state", as_index=False)
             .agg(
                 pedidos=("order_id", "count"),
-                facturacion_total=("total_pagado", "sum"),
-                ticket_medio=("total_pagado", "mean"),
+                pedidos_facturables=("es_facturable", "sum"),
+                facturacion_total=("facturacion", "sum"),
                 retrasos=("es_retraso", "sum"),
                 resena_media=("review_score_medio", "mean"),
             )
             .sort_values("facturacion_total", ascending=False)
+        )
+        summary_df.insert(
+            4,
+            "ticket_medio",
+            (
+                summary_df["facturacion_total"]
+                / summary_df["pedidos_facturables"].where(summary_df["pedidos_facturables"] > 0)
+            ).round(2),
         )
         file_name = "olist_resumen_estados.csv"
     elif view_choice == "Resumen por Categoría":
