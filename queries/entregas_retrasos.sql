@@ -66,16 +66,20 @@ SELECT
         WHEN o.order_estimated_delivery_date IS NOT NULL
         THEN ROUND(TIMESTAMPDIFF(SECOND, o.order_purchase_timestamp, o.order_estimated_delivery_date) / 86400.0, 2)
     END AS dias_entrega_estimada,
+    -- La fecha estimada de Olist es un dia (hora 00:00:00): se comparan fechas de calendario,
+    -- asi una entrega el mismo dia estimado no cuenta como retraso. dias_retraso usa el mismo
+    -- universo que es_retraso (entregados con ambas fechas): dias_retraso > 0 <=> es_retraso = 1.
     CASE
-        WHEN o.order_delivered_customer_date IS NOT NULL
+        WHEN o.order_status = 'delivered'
+         AND o.order_delivered_customer_date IS NOT NULL
          AND o.order_estimated_delivery_date IS NOT NULL
-        THEN ROUND(TIMESTAMPDIFF(SECOND, o.order_estimated_delivery_date, o.order_delivered_customer_date) / 86400.0, 2)
+        THEN DATEDIFF(o.order_delivered_customer_date, o.order_estimated_delivery_date)
     END AS dias_retraso,
     CASE
         WHEN o.order_status = 'delivered'
          AND o.order_delivered_customer_date IS NOT NULL
          AND o.order_estimated_delivery_date IS NOT NULL
-         AND o.order_delivered_customer_date > o.order_estimated_delivery_date
+         AND DATE(o.order_delivered_customer_date) > DATE(o.order_estimated_delivery_date)
         THEN 1
         ELSE 0
     END AS es_retraso,

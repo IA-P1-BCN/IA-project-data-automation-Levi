@@ -38,13 +38,13 @@ Los KPIs del panel superior (`st.metric`) se calculan dinámicamente sobre `entr
 
 | KPI | Fórmula exacta |
 | :--- | :--- |
-| **Facturación total (`R$`)** | `SUM(total_pagado)` |
+| **Facturación total (`R$`)** | `SUM(total_pagado)` de pedidos con `order_status NOT IN ('canceled', 'unavailable')` |
 | **Total de pedidos** | `COUNT(order_id)` |
-| **Ticket medio / AOV (`R$`)** | `SUM(total_pagado) / COUNT(order_id)` |
-| **% Entregas con retraso** | `(COUNT(es_retraso = 1) / COUNT(order_status = 'delivered' con fechas válidas)) * 100` |
+| **Ticket medio / AOV (`R$`)** | Facturación total / `COUNT(order_id)` de esos mismos pedidos facturables |
+| **% Entregas con retraso** | `(COUNT(es_retraso = 1) / COUNT(order_status = 'delivered' con fechas válidas)) * 100`, con `es_retraso = 1` si `DATE(entrega real) > DATE(entrega estimada)` |
 | **Reseña media (1–5)** | `AVG(review_score_medio)` sobre pedidos con reseña |
 
-Métrica complementaria en el eje de clientes (`clientes_actividad.csv`): **Tasa de clientes recurrentes (%)** = `(COUNT(es_cliente_recurrente = 1) / COUNT(customer_unique_id)) * 100`.
+Métrica complementaria en el eje de clientes (`clientes_actividad.csv`): **Tasa de clientes recurrentes (%)** = `(COUNT(es_cliente_recurrente = 1) / COUNT(customer_unique_id)) * 100`, donde un cliente es recurrente si tiene más de 1 pedido no cancelado ni `unavailable`.
 
 ---
 

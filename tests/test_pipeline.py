@@ -70,7 +70,7 @@ def _build_synthetic_datasets() -> tuple[dict[str, pd.DataFrame], dict[str, floa
                 "order_estimated_delivery_date": "2018-03-20 00:00:00",
                 "dias_entrega_real": 8.08,
                 "dias_entrega_estimada": 9.58,
-                "dias_retraso": -1.50,
+                "dias_retraso": -2.0,
                 "es_retraso": 0,
                 "num_items": 2,
                 "importe_productos": 150.00,
@@ -95,7 +95,7 @@ def _build_synthetic_datasets() -> tuple[dict[str, pd.DataFrame], dict[str, floa
                 "order_estimated_delivery_date": "2018-04-18 00:00:00",
                 "dias_entrega_real": 16.79,
                 "dias_entrega_estimada": 12.42,
-                "dias_retraso": 4.38,
+                "dias_retraso": 4.0,
                 "es_retraso": 1,
                 "num_items": 1,
                 "importe_productos": 200.00,
@@ -142,7 +142,8 @@ def _build_synthetic_datasets() -> tuple[dict[str, pd.DataFrame], dict[str, floa
                 "customer_city": "campinas",
                 "customer_state": "SP",
                 "num_pedidos": 2,
-                "es_cliente_recurrente": 1,
+                # 1 pedido entregado + 1 cancelado: el cancelado no cuenta como recompra
+                "es_cliente_recurrente": 0,
                 "total_items": 3,
                 "gasto_total": 260.00,
                 "ticket_medio": 130.00,
@@ -284,6 +285,30 @@ class TestSqlContracts(unittest.TestCase):
                     re.search(r"(?i)\border_payments\b", executable_sql),
                     f"{spec.sql_file} NO debe cruzar con order_payments",
                 )
+
+    def test_delay_compares_calendar_dates_and_recurrence_ignores_canceled_orders(self) -> None:
+        def sql(name: str) -> str:
+            return _strip_sql_comments((PROJECT_ROOT / "queries" / name).read_text(encoding="utf-8"))
+
+        # La fecha estimada es 00:00:00: comparar DATETIME marcaría como tardía una entrega el mismo día
+        date_cmp = r"DATE\(o\.order_delivered_customer_date\)\s*>\s*DATE\(o\.order_estimated_delivery_date\)"
+        for sql_file in ("entregas_retrasos.sql", "vendedores.sql"):
+            executable_sql = sql(sql_file)
+            self.assertRegex(executable_sql, date_cmp, f"{sql_file} debe comparar fechas de calendario")
+            self.assertNotRegex(
+                executable_sql,
+                r"(?<!DATE\()o\.order_delivered_customer_date\s*>\s*o\.order_estimated_delivery_date",
+                f"{sql_file} no debe comparar DATETIME completos",
+            )
+
+        entregas_sql = sql("entregas_retrasos.sql")
+        self.assertRegex(
+            entregas_sql, r"DATEDIFF\(o\.order_delivered_customer_date, o\.order_estimated_delivery_date\)"
+        )
+
+        clientes_sql = sql("clientes_actividad.sql")
+        self.assertRegex(clientes_sql, r"IN \('canceled', 'unavailable'\)")
+        self.assertRegex(clientes_sql, r"SUM\(es_pedido_valido\) > 1")
 
 
 class TestConfigSecurity(unittest.TestCase):
@@ -540,6 +565,28 @@ class TestStreamlitDashboard(unittest.TestCase):
 
                 self.assertEqual(float(pct_by_state["RJ"]), 100.0)
                 self.assertEqual(float(pct_by_state["SP"]), 0.0)
+
+    def test_revenue_kpis_exclude_canceled_orders(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                # ord-3 (cancelado, 90 R$) no factura: 170 + 220 = 390 en 2 pedidos facturables
+                self.assertEqual(at.metric[0].value, "R$ 390,00")
+                self.assertEqual(at.metric[1].value, "3")
+                self.assertEqual(at.metric[2].value, "R$ 195,00")
+
+                at.sidebar.multiselect(key="filter_statuses").select("canceled")
+                at.run()
+                self.assertFalse(at.exception)
+                self.assertEqual(at.metric[0].value, "R$ 0,00")
+                self.assertEqual(at.metric[2].value, "R$ 0,00")
 
     def test_dashboard_reloads_csvs_rewritten_by_etl_without_manual_cache_clear(self) -> None:
         datasets, _ = _build_synthetic_datasets()

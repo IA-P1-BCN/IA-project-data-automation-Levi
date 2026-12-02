@@ -38,7 +38,7 @@ pedidos_por_vendedor AS (
                     WHEN o.order_status = 'delivered'
                      AND o.order_delivered_customer_date IS NOT NULL
                      AND o.order_estimated_delivery_date IS NOT NULL
-                     AND o.order_delivered_customer_date > o.order_estimated_delivery_date
+                     AND DATE(o.order_delivered_customer_date) > DATE(o.order_estimated_delivery_date)
                     THEN 1
                     ELSE 0
                 END
