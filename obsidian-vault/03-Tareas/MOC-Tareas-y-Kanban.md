@@ -33,9 +33,8 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 
 | Estado Kanban | Tareas | Horas | Descripción de situación actual |
 | :--- | :--- | ---: | :--- |
-| **`done`** | [[T-01]], [[T-02]], [[T-03]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-10]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-17]], [[T-20]], [[T-21]], [[T-22]] | 60,0 h | 19 tareas completadas y verificadas en `main` |
-| **`in-progress`** | [[T-16]] | 4,0 h | 1 tarea con E2E real completado; pendiente revisión pre-freeze |
-| **`ready`** | [[T-18]], [[T-19]] | 2,0 h | 2 tareas listas para validación final y cierre (`2026-12-08`) |
+| **`done`** | [[T-01]], [[T-02]], [[T-03]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-10]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-16]], [[T-17]], [[T-20]], [[T-21]], [[T-22]] | 64,0 h | 20 tareas completadas y fusionadas en `main` |
+| **`ready`** | [[T-18]], [[T-19]] | 2,0 h | 2 tareas con dependencias listas para ejecutar |
 | **Total** | **22 tareas** | **66,0 h** | **60,0 h Core (`P0`+`P1`) + 6,0 h Extras (`P2`)** |
 
 ---
@@ -59,7 +58,7 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 | [[T-13]] | Fase-3-Dashboard | Fila superior de 5 KPIs con `st.metric` | `P0` | Dev 4 | 3,0 h | `2026-12-03` → `2026-12-04` | [[T-12]] | `done` |
 | [[T-14]] | Fase-3-Dashboard | Gráficos Plotly de los 4 ejes con CSV reales | `P0` | Dev 4 | 6,0 h | `2026-12-05` → `2026-12-06` | [[T-11]], [[T-13]] | `done` |
 | [[T-15]] | Fase-3-Dashboard | Refinamiento UX/UI y guía `dashboard/README.md` | `P1` | Dev 4 | 3,0 h | `2026-12-06` → `2026-12-07` | [[T-14]] | `done` |
-| [[T-16]] | Fase-4-QA-Entrega | Pruebas E2E, casos borde y auditoría de seguridad | `P0` | Dev 3 | 4,0 h | `2026-12-06` → `2026-12-07` | [[T-11]], [[T-14]] | `in-progress` |
+| [[T-16]] | Fase-4-QA-Entrega | Pruebas E2E, casos borde y auditoría de seguridad | `P0` | Dev 3 | 4,0 h | `2026-12-06` → `2026-12-07` | [[T-11]], [[T-14]] | `done` |
 | [[T-17]] | Fase-4-QA-Entrega | Documentación integral en `README.md` | `P0` | Dev 1 | 3,0 h | `2026-12-07` → `2026-12-07` | [[T-10]], [[T-15]], [[T-16]] | `done` |
 | [[T-18]] | Fase-4-QA-Entrega | Validación final cruzada 1:1 (MySQL vs CSV vs Dashboard) | `P1` | Dev 2 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-16]], [[T-17]] | `ready` |
 | [[T-19]] | Fase-4-QA-Entrega | Cierre PRs en `main`, checklist briefing y demo (23:59) | `P1` | Dev 1 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-17]], [[T-18]] | `ready` |
