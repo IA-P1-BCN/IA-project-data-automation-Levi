@@ -159,3 +159,22 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso inmediato:** esperar los checks de CI del Pull Request y fusionar en `main`.
+
+---
+
+## 5. Entrada #4 — 2026-12-03 (Renombrado de rama y título del PR #57)
+
+- **Fecha/Hora:** `2026-12-03 21:25`
+- **Agente/Swarm:** Agente coordinador (`Antigravity`)
+- **Objetivo:** Renombrar la rama y el título del Pull Request `#57` a nombres más claros y legibles para los revisores.
+- **Acciones realizadas:**
+  - Renombrada la rama remota y local de `docs/sync-2026-12-03-t03-t10-e2e` a `docs/actualizacion-documentacion-y-validacion-mysql`.
+  - Actualizado el título del PR `#57` a `"Actualización de documentación, validación real con MySQL y registro de agentes"`, conservando `Closes #28`, `Closes #34` y `[T-16]`.
+  - Añadida esta Entrada #4, verificada la auditoría CI y publicada en la rama renombrada.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` (`5/5` `[PASS]`).
+  - `gh pr view 57 --json number,title,headRefName,state,url` confirmando el nuevo título y rama `head`.
+- **Archivos creados/modificados:**
+  - Actualizado: `agent-logs/registro-acciones.md` (Entrada #4).
+- **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
+- **Próximos pasos / Bloqueos:** Revisión y merge del PR `#57` hacia `main`.
