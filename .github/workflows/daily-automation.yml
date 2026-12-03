@@ -1,0 +1,105 @@
+name: Daily Rollover & Obsidian Vault Sync
+
+on:
+  schedule:
+    # 07:30 UTC = 08:30 Europe/Madrid (invierno CET)
+    - cron: "30 7 * * *"
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "Fecha objetivo opcional (YYYY-MM-DD, por defecto hoy en Europe/Madrid)"
+        required: false
+        type: string
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - "obsidian-vault/**"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: daily-automation-main
+  cancel-in-progress: false
+
+jobs:
+  daily-rollover-and-sync:
+    name: "Rollover de Dailys y sincronización de Obsidian Vault"
+    if: ${{ !contains(github.event.head_commit.message, '[skip ci]') }}
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Resolver fecha actual (Europe/Madrid)
+        id: resolve_today
+        env:
+          INPUT_TODAY: ${{ github.event.inputs.today }}
+        run: |
+          TODAY="$(python - <<'PY'
+          import os
+          from datetime import datetime, timedelta, timezone
+          from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+          override = os.environ.get("INPUT_TODAY", "").strip()
+          if override:
+              print(override)
+          else:
+              try:
+                  tz = ZoneInfo("Europe/Madrid")
+              except ZoneInfoNotFoundError:
+                  tz = timezone(timedelta(hours=1))
+              print(datetime.now(tz).date().isoformat())
+          PY
+          )"
+          echo "today=$TODAY" >> "$GITHUB_OUTPUT"
+
+      - name: Ejecutar rollover de Dailys en GitHub Issues y Project v2
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+        run: |
+          python .github/scripts/kanban_automation.py daily-rollover \
+            --project-url "${{ vars.PROJECT_URL }}" \
+            --repo "${{ github.repository }}" \
+            --today "${{ steps.resolve_today.outputs.today }}"
+
+      - name: Exportar estado del Project v2 a JSON
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+        run: |
+          python .github/scripts/kanban_automation.py export-state \
+            --project-url "${{ vars.PROJECT_URL }}" \
+            --repo "${{ github.repository }}" \
+            --out "${{ runner.temp }}/kanban_state.json" \
+            --today "${{ steps.resolve_today.outputs.today }}"
+
+      - name: Sincronizar obsidian-vault/ con el estado exportado
+        run: |
+          if [ -f "${{ runner.temp }}/kanban_state.json" ] && [ -f "scripts/sync_vault_kanban.py" ]; then
+            python scripts/sync_vault_kanban.py \
+              --state-json "${{ runner.temp }}/kanban_state.json" \
+              --today "${{ steps.resolve_today.outputs.today }}" \
+              --vault-dir obsidian-vault
+          else
+            echo "Sincronización del vault omitida (no hay JSON exportado o falta scripts/sync_vault_kanban.py)."
+          fi
+
+      - name: Commit y push de cambios en obsidian-vault/
+        run: |
+          if [ -n "$(git status --porcelain obsidian-vault/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add obsidian-vault/
+            git commit -m "chore(vault): sync kanban and daily status [skip ci]"
+            git push origin HEAD:main
+          else
+            echo "Sin cambios en obsidian-vault/."
+          fi

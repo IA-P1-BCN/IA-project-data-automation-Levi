@@ -1,32 +1,67 @@
-name: Add Issues and PRs to Kanban Project
+name: Kanban & Daily Event Automation
 
 on:
   issues:
     types:
       - opened
       - reopened
+      - closed
+      - assigned
+      - unassigned
       - labeled
+      - unlabeled
   pull_request:
     types:
       - opened
       - reopened
+      - closed
+      - ready_for_review
+      - converted_to_draft
+      - synchronize
+  pull_request_review:
+    types:
+      - submitted
+  create:
 
 permissions:
   contents: read
+  issues: write
+  pull-requests: write
 
 jobs:
-  add-to-project:
-    # Se activa automáticamente en cuanto definas la variable de repositorio PROJECT_URL
-    # (https://github.com/orgs/IA-P1-BCN/projects/70) y el secret ADD_TO_PROJECT_PAT.
-    if: ${{ vars.PROJECT_URL != '' }}
+  sync-kanban:
+    name: "Transicionar tarjetas en GitHub Projects v2"
+    if: ${{ github.event_name != 'create' || github.event.ref_type == 'branch' }}
     runs-on: ubuntu-latest
+
     steps:
-      - name: Añadir tarjeta al tablero Kanban en GitHub Projects
-        uses: actions/add-to-project@v1.0.2
+      - name: Checkout repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
         with:
-          project-url: ${{ vars.PROJECT_URL }}
-          github-token: ${{ secrets.ADD_TO_PROJECT_PAT }}
-          # Issues: solo las etiquetadas `kanban` (al abrirse o al etiquetarse después).
-          # PRs: siempre, porque un PR recién abierto no trae etiquetas y nunca pasaría el filtro.
-          labeled: ${{ github.event_name == 'issues' && 'kanban' || '' }}
-          label-operator: OR
+          python-version: "3.12"
+
+      - name: Ejecutar transición Kanban en Project v2
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+        run: |
+          python .github/scripts/kanban_automation.py handle-kanban-event \
+            --event-name "${{ github.event_name }}" \
+            --event-path "${{ github.event_path }}" \
+            --project-url "${{ vars.PROJECT_URL }}" \
+            --repo "${{ github.repository }}"
+
+      - name: Registrar actividad en el Daily de hoy
+        if: >-
+          (github.event_name == 'pull_request' && (github.event.action == 'opened' || github.event.action == 'ready_for_review' || github.event.action == 'closed')) ||
+          (github.event_name == 'issues' && github.event.action == 'closed')
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT }}
+        run: |
+          python .github/scripts/kanban_automation.py daily-activity \
+            --event-name "${{ github.event_name }}" \
+            --event-path "${{ github.event_path }}" \
+            --project-url "${{ vars.PROJECT_URL }}" \
+            --repo "${{ github.repository }}"

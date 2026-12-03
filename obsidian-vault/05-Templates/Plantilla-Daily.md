@@ -1,8 +1,13 @@
 ---
-tipo: daily
+type: daily
 fecha: "{{date}}"
 hora_creacion: "{{time}}"
+dia_semana: ""
+dia_sprint: "Día X de 8"
+dias_restantes: 0
 entrega_limite: "2026-12-08T23:59"
+estado: backlog
+github_issue:
 tags:
   - daily
 ---
