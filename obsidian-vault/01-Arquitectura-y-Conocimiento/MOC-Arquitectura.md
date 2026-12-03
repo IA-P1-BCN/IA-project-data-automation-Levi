@@ -1,10 +1,10 @@
 ---
-title: "MOC — Arquitectura y Conocimiento Técnico"
-type: moc
+titulo: "MOC — Arquitectura y Conocimiento Técnico"
+tipo: moc
 area: arquitectura
-status: active
-created: "2026-12-02"
-updated: "2026-12-02"
+estado: activo
+fecha_creacion: "2026-12-02"
+fecha_actualizacion: "2026-12-03"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - moc
@@ -47,5 +47,5 @@ flowchart LR
 ## Navegación del Segundo Cerebro
 
 - **Inicio:** [[MOC-Proyecto-Olist]] · [[Roadmap-Entrega-2026-12-08]] · [[Guia-Uso-Obsidian]] · [[Mapa-Mental-Arquitectura.canvas]]
-- **Decisiones (ADRs):** [[MOC-Decisiones]] · [[ADR-001-CTEs-Preagregadas-Anti-Trampa-Grano]] · [[ADR-002-Validacion-Automatica-y-Escritura-Atomica]] · [[ADR-003-Streamlit-Cache-y-Filtros-por-Grano]] · [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]] · [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]]
+- **Decisiones (ADRs):** [[MOC-Decisiones]] · [[ADR-001-CTEs-Preagregadas-Anti-Trampa-Grano]] · [[ADR-002-Validacion-Automatica-y-Escritura-Atomica]] · [[ADR-003-Streamlit-Cache-y-Filtros-por-Grano]] · [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]] · [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]] · [[ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo]]
 - **Gestión y Seguimiento:** [[MOC-Tareas-y-Kanban]] · [[MOC-Dailies-y-Checkpoints]]

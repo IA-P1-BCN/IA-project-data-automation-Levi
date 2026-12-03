@@ -1,10 +1,10 @@
 ---
-title: "MOC — Registro de Decisiones de Arquitectura (ADRs)"
-type: moc
+titulo: "MOC — Registro de Decisiones de Arquitectura (ADRs)"
+tipo: moc
 area: decisiones
-status: active
-created: "2026-12-02"
-updated: "2026-12-02"
+estado: activo
+fecha_creacion: "2026-12-02"
+fecha_actualizacion: "2026-12-03"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - moc
@@ -27,9 +27,10 @@ tags:
 | [[ADR-003-Streamlit-Cache-y-Filtros-por-Grano]] | `@st.cache_data` con huella `mtime` y filtrado por grano | Aceptada | `2026-12-02` | Recarga automática tras ETL y coherencia por dataset | [[T-12]], [[T-13]], [[T-14]], [[T-22]] |
 | [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]] | GitHub Flow sobre `main` + CI/CD con MySQL 8.0 real y Ruff | Aceptada | `2026-12-02` | Gates automáticos E2E, seguridad y bundle reproducible | [[T-02]], [[T-05]], [[T-16]], [[T-19]] |
 | [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]] | Ajuste de entrega al martes `08/12/2026 23:59` y Segundo Cerebro Obsidian | Aceptada | `2026-12-02` | Conserva 15h Core/Dev y añade margen real de QA/freeze | [[T-16]], [[T-17]], [[T-18]], [[T-19]] |
+| [[ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo]] | Integración de agentes, Branch Protection en `main` y Obsidian vivo | Aceptada | `2026-12-03` | Conecta `AGENTS.md`/`CLAUDE.md`, PR automático del vault y control CI #6 | [[T-16]], [[T-19]] |
 
 ## Navegación relacionada
 
 - **Inicio del Vault:** [[MOC-Proyecto-Olist]] · [[Roadmap-Entrega-2026-12-08]] · [[Guia-Uso-Obsidian]] · [[Mapa-Mental-Arquitectura.canvas]]
 - **Arquitectura Técnica:** [[MOC-Arquitectura]]
-- **Ejecución y Seguimiento:** [[MOC-Tareas-y-Kanban]] · [[MOC-Dailies-y-Checkpoints]] · [[2026-12-02]]
+- **Ejecución y Seguimiento:** [[MOC-Tareas-y-Kanban]] · [[MOC-Dailies-y-Checkpoints]] · [[2026-12-03]]

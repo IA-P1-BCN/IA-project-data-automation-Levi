@@ -1,6 +1,6 @@
 ---
-title: "MOC — Tareas y Kanban (T-01 a T-22)"
-type: moc
+titulo: "MOC — Tareas y Kanban (T-01 a T-22)"
+tipo: moc
 area: gestion
 fecha_creacion: 2026-12-02
 fecha_actualizacion: 2026-12-03

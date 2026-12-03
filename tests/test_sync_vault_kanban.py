@@ -39,12 +39,14 @@ tags:
 
 # T-06 — Consultas SQL
 
+> **Estado:** `in-review` · **Fase:** Fase 2
+
 Cuerpo manual que debe permanecer intacto.
 """
 
 SAMPLE_TASKS_MOC = """---
-title: "MOC — Tareas y Kanban (T-01 a T-22)"
-type: moc
+titulo: "MOC — Tareas y Kanban (T-01 a T-22)"
+tipo: moc
 area: gestion
 fecha_creacion: 2026-12-02
 fecha_actualizacion: 2026-12-02
@@ -72,8 +74,8 @@ tags:
 """
 
 SAMPLE_DAILY_02 = """---
-title: "Daily 2026-12-02 — Miércoles (Día 2/8 — HOY)"
-type: daily
+titulo: "Daily 2026-12-02 — Miércoles (Día 2/8 — HOY)"
+tipo: daily
 fecha: 2026-12-02
 dia_semana: Miércoles
 dia_sprint: "Día 2 de 8"
@@ -112,8 +114,8 @@ Contenido manual del día 3.
 """
 
 SAMPLE_DAILIES_MOC = """---
-title: "MOC — Dailies y Checkpoints (01/12 – 08/12)"
-type: moc
+titulo: "MOC — Dailies y Checkpoints (01/12 – 08/12)"
+tipo: moc
 area: seguimiento
 fecha_creacion: 2026-12-02
 entrega_limite: "2026-12-08T23:59"
@@ -207,15 +209,19 @@ class TestSyncVaultKanban(unittest.TestCase):
             self.assertEqual(meta["github_issue"], "10")
             self.assertIn("done", meta["tags"])
             self.assertNotIn("in-review", meta["tags"])
+            self.assertIn("> **Estado:** `done` · **Fase:** Fase 2", body)
             self.assertIn("Cuerpo manual que debe permanecer intacto.", body)
 
-            # Verificar tag `hoy` movido del 02 al 03 y bloque AUTO-ACTIVITY
+            # Verificar tag `hoy` movido del 02 al 03, normalizacion type -> tipo y bloque AUTO-ACTIVITY
             daily_02_meta = dict(
                 parse_frontmatter((vault / "04-Dailies" / "2026-12-02.md").read_text(encoding="utf-8"))[0]
             )
             daily_03_meta = dict(parse_frontmatter(first_daily_03)[0])
+            self.assertEqual(daily_02_meta["tipo"], "daily")
             self.assertNotIn("hoy", daily_02_meta["tags"])
             self.assertEqual(daily_02_meta["estado"], "done")
+            self.assertEqual(daily_03_meta["tipo"], "daily")
+            self.assertNotIn("type", daily_03_meta)
             self.assertIn("hoy", daily_03_meta["tags"])
             self.assertEqual(daily_03_meta["estado"], "in-progress")
             self.assertEqual(daily_03_meta["github_issue"], "50")
@@ -235,6 +241,7 @@ class TestSyncVaultKanban(unittest.TestCase):
             )
             self.assertIn(expected_row, first_moc_dailies)
             self.assertIn('estado AS "Estado"', first_moc_dailies)
+            self.assertIn('WHERE tipo = "daily"', first_moc_dailies)
 
     def test_parse_github_items_payload_and_cli(self) -> None:
         gh_payload = {

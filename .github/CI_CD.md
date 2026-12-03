@@ -11,7 +11,7 @@ Se ejecuta automáticamente en cada `push` a `main`, en cada `pull_request` haci
 
 | Job (Check obligatorio) | Qué evalúa | Herramientas / Scripts |
 | :--- | :--- | :--- |
-| **`lint-and-audit`** | Estilo PEP 8, imports ordenados, formato uniforme, archivos obligatorios del briefing, reglas de `.gitignore`, 0 secretos/CSV rastreados y reglas anti-trampa del grano en `queries/*.sql` | `ruff check .`, `ruff format --check .`, [`scripts/ci_audit.py`](../scripts/ci_audit.py) |
+| **`lint-and-audit`** | Estilo PEP 8, imports ordenados, formato uniforme, archivos obligatorios del briefing, reglas de `.gitignore`, 0 secretos/CSV rastreados, reglas anti-trampa del grano en `queries/*.sql` e integridad de `obsidian-vault/` + `AGENTS.md`/`CLAUDE.md` | `ruff check .`, `ruff format --check .`, [`scripts/ci_audit.py`](../scripts/ci_audit.py) |
 | **`unit-and-dashboard-tests`** | Contratos de los 4 SQL, seguridad de `src/config.py`, validación de PK/cuadre financiero, simulación de inflación ~26% (`GrainValidationError`) y renderizado Streamlit (`AppTest`) | `python -m unittest discover -s tests -v` |
 | **`mysql8-e2e-grain-check`** | Levanta un contenedor real **`mysql:8.0`**, siembra las 9 tablas Olist, ejecuta `python main.py` real contra MySQL, comprueba los 4 CSV generados en `output/` y valida `dashboard/app.py` leyendo esos CSV | `mysql:8.0`, [`scripts/ci_seed_mysql.py`](../scripts/ci_seed_mysql.py), `main.py`, `AppTest` |
 
@@ -29,12 +29,12 @@ Se ejecuta ante eventos de `issues` (`opened`, `reopened`, `closed`, `assigned`,
 ### 1.4 [`daily-automation.yml`](./workflows/daily-automation.yml) — `Daily Rollover & Obsidian Vault Sync`
 Se ejecuta diariamente por `schedule` (`cron: "30 7 * * *"`, `07:30 UTC` / `08:30 Europe/Madrid` CET), manualmente vía `workflow_dispatch` (input opcional `today`) y en cada `push` a `main` (ignorando `obsidian-vault/**` y mensajes con `[skip ci]`):
 - Ejecuta `.github/scripts/kanban_automation.py daily-rollover` para actualizar los Dailies y Project v2 al día vigente (`Europe/Madrid`).
-- Exporta el estado del Project v2 (`kanban_automation.py export-state`), sincroniza el Segundo Cerebro mediante [`scripts/sync_vault_kanban.py`](../scripts/sync_vault_kanban.py) y realiza commit/push automático sobre `obsidian-vault/` con `[skip ci]` cuando hay cambios.
+- Exporta el estado del Project v2 (`kanban_automation.py export-state`), sincroniza el Segundo Cerebro mediante [`scripts/sync_vault_kanban.py`](../scripts/sync_vault_kanban.py) y, si hay cambios en `obsidian-vault/`, abre o actualiza un **Pull Request automático** desde la rama `chore/sync-obsidian-vault` hacia `main` (compatible con `enforce_admins: true`), intentando habilitar auto-merge (`squash --delete-branch`).
 
 ---
 
 ## 2. Cómo evaluar un repositorio o entrega desde GitHub
-1. Abre la pestaña **Pull requests** → verifica que los **3 checks de CI** (`lint-and-audit`, `unit-and-dashboard-tests`, `mysql8-e2e-grain-check`) aparecen en verde ✅ antes de aprobar el merge.
+1. Abre la pestaña **Pull requests** → verifica que los **3 checks de CI** (`lint-and-audit`, `unit-and-dashboard-tests`, `mysql8-e2e-grain-check`) aparecen en verde ✅ antes de fusionar.
 2. En la pestaña **Actions**, entra en la última ejecución de **CD — Delivery Bundle & Release**:
    - Revisa la tabla **Auditoría Automatizada de Calidad y Seguridad** en el resumen del run.
    - Descarga el artefacto **`olist-delivery-bundle`** con el paquete reproducible y su `EVALUATION_REPORT.md`.
@@ -48,11 +48,11 @@ Se ejecuta diariamente por `schedule` (`cron: "30 7 * * *"`, `07:30 UTC` / `08:3
 
 ---
 
-## 3. Reglas recomendadas de Branch Protection sobre `main`
-En **Settings → Branches → Add branch protection rule** (`main`):
-- ✅ **Require a pull request before merging** (mínimo 1 aprobación).
-- ✅ **Require status checks to pass before merging** y marcar como obligatorios:
+## 3. Reglas activas de Branch Protection sobre `main`
+Configuradas en el repositorio `public` (`Settings → Branches → main`):
+- ✅ **Require a pull request before merging** (`enforce_admins: true`, `0` aprobaciones requeridas en modo colaborador único — configurable a `>= 1` en equipo multi-dev).
+- ✅ **Require status checks to pass before merging** (`strict: true`) marcando como obligatorios:
   - `Lint (Ruff) & Security/Contract Audit`
   - `Unit Tests, Grain Trap & Streamlit AppTest`
   - `MySQL 8.0 Real SQL, ETL & Dashboard E2E`
-- ✅ **Require conversation resolution before merging**.
+- ✅ **Require conversation resolution before merging**, bloqueo de `force_pushes` y bloqueo de eliminación de rama.

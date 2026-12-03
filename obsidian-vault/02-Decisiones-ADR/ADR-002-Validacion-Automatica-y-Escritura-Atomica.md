@@ -1,9 +1,9 @@
 ---
-title: "ADR-002: Validación Automática de Grano y Escritura Atómica en ETL"
+titulo: "ADR-002: Validación Automática de Grano y Escritura Atómica en ETL"
 id: ADR-002
-type: adr
-status: accepted
-date: "2026-12-02"
+tipo: adr
+estado: aceptada
+fecha: "2026-12-02"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - adr

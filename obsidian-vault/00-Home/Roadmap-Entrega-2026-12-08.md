@@ -2,7 +2,7 @@
 tipo: roadmap
 proyecto: IA-project-data-automation
 fecha_inicio: 2026-12-01
-fecha_entrega_limite: 2026-12-08T23:59
+entrega_limite: 2026-12-08T23:59
 fecha_actualizacion: 2026-12-03
 tags:
   - moc

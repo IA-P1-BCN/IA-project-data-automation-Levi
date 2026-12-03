@@ -2,10 +2,14 @@
 
 ## 1. Protocolo Obligatorio para Agentes
 
-Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoriamente con los dos pasos siguientes en cada sesión:
+Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoriamente con [`AGENTS.md`](../AGENTS.md) y con los dos pasos siguientes en cada sesión:
 
-1. **Al iniciar la sesión:** leer íntegramente `agent-logs/registro-acciones.md` para conocer el historial de acciones, el estado real verificado del proyecto, las decisiones recientes y los bloqueos vigentes antes de modificar archivos o ejecutar tareas.
-2. **Al finalizar la sesión:** añadir una nueva entrada cronológica al final de este archivo (sin sobrescribir ni alterar las entradas anteriores) respetando exactamente los campos siguientes:
+1. **Al iniciar la sesión:**
+   - Leer el Segundo Cerebro en `obsidian-vault/` ([`MOC-Proyecto-Olist.md`](../obsidian-vault/00-Home/MOC-Proyecto-Olist.md), [`MOC-Tareas-y-Kanban.md`](../obsidian-vault/03-Tareas/MOC-Tareas-y-Kanban.md), la ficha `T-XX.md` activa, los ADRs y notas técnicas aplicables y el daily del día en `obsidian-vault/04-Dailies/`).
+   - Leer íntegramente `agent-logs/registro-acciones.md` para conocer el historial de acciones, el estado real verificado del proyecto, las decisiones recientes y los bloqueos vigentes antes de modificar archivos o ejecutar tareas.
+2. **Al finalizar la sesión:**
+   - Actualizar `obsidian-vault/` (ficha `T-XX.md` con frontmatter, cabecera `> **Estado:**` y checkboxes sincronizados; evidencia real en el daily `YYYY-MM-DD.md`; y nuevo `ADR-00X` en `02-Decisiones-ADR/` si hubo decisión técnica o de gobernanza).
+   - Añadir una nueva entrada cronológica al final de este archivo (sin sobrescribir ni alterar las entradas anteriores) respetando exactamente los campos siguientes:
    - **Fecha/Hora:** fecha y hora de cierre de la sesión (formato ISO o `YYYY-MM-DD HH:MM`).
    - **Agente/Swarm:** identificador del agente o composición del swarm (coordinador y workers).
    - **Objetivo:** propósito principal asignado para la sesión.
@@ -225,3 +229,30 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
   - Actualizado: `agent-logs/registro-acciones.md` (Entrada #6).
 - **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
 - **Próximos pasos / Bloqueos:** Esperar a que terminen los 3 checks de CI del nuevo commit en el PR `#59` y fusionar en `main`.
+
+
+---
+
+## 8. Entrada #7 — 2026-12-03 (Integración real de Obsidian como Segundo Cerebro, Protocolo de Agentes y PR automático en CI)
+
+- **Fecha/Hora:** `2026-12-03 22:24` (corte oficial del proyecto: `2026-12-03`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Convertir `obsidian-vault/` en Segundo Cerebro operativo único conectado a los agentes de IA (`AGENTS.md`, `CLAUDE.md`), adaptar `.github/workflows/daily-automation.yml` a la Branch Protection de `main`, unificar el esquema YAML en español con validación automática en `scripts/ci_audit.py`, y sanear `T-16.md`, documentación Git/CI y Dailies.
+- **Acciones realizadas:**
+  - **Protocolo único y conexión con agentes (Punto 1):** creación de `AGENTS.md`, `CLAUDE.md` y `obsidian-vault/02-Decisiones-ADR/ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo.md`; actualización de la Sección 1 de `agent-logs/registro-acciones.md` enlazando `AGENTS.md` y `obsidian-vault/`.
+  - **Automatización compatible con Branch Protection (Punto 2):** actualizado `.github/workflows/daily-automation.yml` para crear/actualizar un PR automático desde `chore/sync-obsidian-vault` (sin `[skip ci]` para disparar los 3 checks de CI, con `pull-requests: write` e intento seguro de `gh pr merge --auto --squash --delete-branch`); actualizado `scripts/sync_vault_kanban.py` para sincronizar también `> **Estado:** \`...\`` en el cuerpo de tareas `T-XX.md` y normalizar `tipo: daily`; actualizados los tests en `tests/test_sync_vault_kanban.py`.
+  - **Esquema YAML único y auditoría en CI (Punto 3):** normalizadas las claves YAML al español (`titulo`, `tipo`, `estado`, `fecha`, `fecha_creacion`, `fecha_actualizacion`, `entrega_limite`) en 27 archivos del vault (reparando además la consulta Dataview de `04-Dailies/MOC-Dailies-y-Checkpoints.md` y la de ADRs en `MOC-Proyecto-Olist.md`); implementado el Control #6 (`audit_obsidian_vault`) en `scripts/ci_audit.py` junto con `tests/test_ci_audit.py` (5 tests).
+  - **Limpieza operativa (Punto 4):** cerrado el cuerpo y 4.º checkbox de `obsidian-vault/03-Tareas/Fase-4-QA-Entrega/T-16.md` (`estado: done` coherente con el tablero); actualizados `.github/CI_CD.md`, `Seguridad-y-GitHub-Flow.md`, `CI-CD-y-Calidad.md`, `Guia-Uso-Obsidian.md`, `MOC-Proyecto-Olist.md`, `MOC-Arquitectura.md` y `MOC-Decisiones.md`; saneados `2026-12-03.md`..`2026-12-08.md` eliminando stand-ups ficticios obsoletos y preservando `AUTO-ACTIVITY` y evidencia real.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`, incluyendo `55` notas YAML unificadas, `0` wikilinks rotos y `AGENTS.md`/`CLAUDE.md` activos)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 38 tests`, `OK` (`5` en `test_ci_audit`, `13` en `test_kanban_automation`, `18` en `test_pipeline`, `2` en `test_sync_vault_kanban`)
+- **Archivos creados/modificados:**
+  - Creados (`4`): `AGENTS.md`, `CLAUDE.md`, `obsidian-vault/02-Decisiones-ADR/ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo.md`, `tests/test_ci_audit.py`.
+  - Modificados (`36`): `.github/CI_CD.md`, `.github/workflows/daily-automation.yml`, `agent-logs/registro-acciones.md`, `scripts/ci_audit.py`, `scripts/sync_vault_kanban.py`, `tests/test_sync_vault_kanban.py`, `obsidian-vault/00-Home/{Guia-Uso-Obsidian,MOC-Proyecto-Olist,Roadmap-Entrega-2026-12-08}.md`, `obsidian-vault/01-Arquitectura-y-Conocimiento/*.md` (`9`), `obsidian-vault/02-Decisiones-ADR/{ADR-001..005,MOC-Decisiones}.md` (`6`), `obsidian-vault/03-Tareas/{MOC-Tareas-y-Kanban,Fase-4-QA-Entrega/T-16}.md` (`2`), `obsidian-vault/04-Dailies/{2026-12-01..08,MOC-Dailies-y-Checkpoints}.md` (`9`) y `obsidian-vault/05-Templates/Plantilla-Daily.md`.
+- **Estado del proyecto:** `20/22` `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19`, `2,0 h`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Acción manual recomendada en local:** abrir `c:\Users\levif\PycharmProjects\IA-project-data-automation\obsidian-vault` en la aplicación de escritorio **Obsidian** (*Open folder as vault*) para activar la vista de grafo, Canvas y Dataview (ya reparado).
+  - **Siguiente paso técnico:** revisar/fusionar el PR de `chore/integracion-obsidian-segundo-cerebro` en `main`, verificar en GitHub Actions que `daily-automation.yml` abre PR automático si detecta cambios en el vault, y ejecutar `T-18` y `T-19` antes del `2026-12-08 23:59`.

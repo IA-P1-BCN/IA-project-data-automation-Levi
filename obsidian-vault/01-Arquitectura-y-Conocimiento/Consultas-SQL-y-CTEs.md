@@ -1,10 +1,10 @@
 ---
-title: "Consultas SQL y CTEs Pre-agregadas"
-type: sql-design
+titulo: "Consultas SQL y CTEs Pre-agregadas"
+tipo: sql-design
 area: arquitectura
-status: active
-created: "2026-12-02"
-updated: "2026-12-02"
+estado: activo
+fecha_creacion: "2026-12-02"
+fecha_actualizacion: "2026-12-02"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - sql

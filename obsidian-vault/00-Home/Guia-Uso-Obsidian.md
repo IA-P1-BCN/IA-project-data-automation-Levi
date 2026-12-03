@@ -48,7 +48,7 @@ obsidian-vault/
 
 ## 3. Convenciones de Metadatos YAML y Etiquetas
 
-Todas las notas utilizan **Properties / Frontmatter YAML** al inicio para mantener trazabilidad y permitir consultas opcionales:
+Todas las notas utilizan **Properties / Frontmatter YAML unificado en español** (`titulo`, `tipo`, `estado`, `fecha`/`fecha_creacion`/`fecha_actualizacion`, `entrega_limite`), validado automáticamente en CI mediante `scripts/ci_audit.py` (sin claves inglesas ni wikilinks rotos):
 
 - **Etiquetas de color en el Grafo (`.obsidian/graph.json`):**
   - `#moc` — Índices, hubs y mapas de contenido ([[MOC-Proyecto-Olist]], [[MOC-Arquitectura]], [[MOC-Decisiones]], [[MOC-Tareas-y-Kanban]], [[MOC-Dailies-y-Checkpoints]]).
@@ -74,8 +74,9 @@ Todas las notas utilizan **Properties / Frontmatter YAML** al inicio para manten
 
 ---
 
-## 5. Flujo Diario de Trabajo del Equipo
+## 5. Flujo Diario de Trabajo del Equipo y Agentes
 
+0. **Protocolo para agentes de IA (`AGENTS.md` / `CLAUDE.md`):** todo agente consulta `obsidian-vault/` al iniciar sesión (`[[MOC-Proyecto-Olist]]`, `[[MOC-Tareas-y-Kanban]]`, ADRs y daily del día) y sincroniza las notas + `agent-logs/registro-acciones.md` al cerrar.
 1. **Al empezar el día:** abre la nota diaria desde el icono de calendario (*Open today's daily note*) o desde [[MOC-Dailies-y-Checkpoints]]. Si creas una nota nueva, Obsidian aplicará automáticamente [[Plantilla-Daily]].
 2. **En el Daily Stand-up (10–15 min):** cada Dev (`Dev 1`..`Dev 4`) registra **Ayer / Hoy / Bloqueos** enlazando sus tareas (por ejemplo `[[T-08]]`, `[[T-14]]`).
 3. **Durante el desarrollo:** consulta [[MOC-Arquitectura]] y [[Grano-y-Trampa-del-Grano]] ante cualquier duda de diseño, y actualiza el campo `estado` (`backlog`, `ready`, `in-progress`, `in-review`, `done`) en la ficha de tarea correspondiente (`[[T-01]]`..`[[T-22]]`).
