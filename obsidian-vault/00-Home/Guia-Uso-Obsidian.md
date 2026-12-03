@@ -99,4 +99,4 @@ Si deseas superpoderes adicionales en tu instancia local de Obsidian, puedes act
 ## 7. Higiene Git del Vault
 
 - Las configuraciones compartidas de `.obsidian/` (`app.json`, `appearance.json`, `core-plugins.json`, `daily-notes.json`, `templates.json`, `graph.json`, `bookmarks.json`) **sí** se versionan en Git para todo el equipo.
-- El estado efímero de ventanas/pestañas locales (`.obsidian/workspace.json` y `.obsidian/workspace-mobile.json`) se mantiene **ignorado en `.gitignore`** para evitar conflictos en Pull Requests. Ver [[Seguridad-y-GitHub-Flow]].
+- El estado efímero y los complementos locales (`.obsidian/workspace.json`, `.obsidian/workspace-mobile.json`, `.obsidian/community-plugins.json`, `.obsidian/plugins/`, `.obsidian/themes/` y `.obsidian/snippets/`) se mantienen **ignorados en `.gitignore`** para evitar subir código externo o provocar conflictos en Pull Requests. Ver [[Seguridad-y-GitHub-Flow]].

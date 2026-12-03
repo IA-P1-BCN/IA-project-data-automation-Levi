@@ -256,3 +256,28 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
   - **Bloqueos:** ninguno.
   - **Acción manual recomendada en local:** abrir `c:\Users\levif\PycharmProjects\IA-project-data-automation\obsidian-vault` en la aplicación de escritorio **Obsidian** (*Open folder as vault*) para activar la vista de grafo, Canvas y Dataview (ya reparado).
   - **Siguiente paso técnico:** revisar/fusionar el PR de `chore/integracion-obsidian-segundo-cerebro` en `main`, verificar en GitHub Actions que `daily-automation.yml` abre PR automático si detecta cambios en el vault, y ejecutar `T-18` y `T-19` antes del `2026-12-08 23:59`.
+
+
+---
+
+## 9. Entrada #8 — 2026-12-03 (Ignorar plugins, temas y snippets locales de Obsidian en `.gitignore`)
+
+- **Fecha/Hora:** `2026-12-03 23:44` (corte oficial del proyecto: `2026-12-03`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Excluir en `.gitignore` los archivos generados localmente por complementos comunitarios de Obsidian (como `Dataview`), documentarlo en `Guia-Uso-Obsidian.md` y abrir Pull Request hacia `main`.
+- **Acciones realizadas:**
+  - Añadidas a `.gitignore` las exclusiones `obsidian-vault/.obsidian/community-plugins.json`, `obsidian-vault/.obsidian/plugins/`, `obsidian-vault/.obsidian/themes/` y `obsidian-vault/.obsidian/snippets/`.
+  - Actualizada la Sección 7 (*Higiene Git del Vault*) de `obsidian-vault/00-Home/Guia-Uso-Obsidian.md` reflejando dichas exclusiones locales.
+  - Registrada esta Entrada #8 en `agent-logs/registro-acciones.md` dentro de la rama `chore/gitignore-obsidian-plugins`, sin incluir cambios locales de formato generados automáticamente por la app de Obsidian sobre otros ficheros.
+- **Verificaciones ejecutadas:**
+  - `git status --short` confirmando que `obsidian-vault/.obsidian/community-plugins.json` y `obsidian-vault/.obsidian/plugins/` dejan de aparecer como archivos sin rastrear (`??`).
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 38 tests`, `OK`
+- **Archivos creados/modificados:**
+  - Modificados (`3`): `.gitignore`, `obsidian-vault/00-Home/Guia-Uso-Obsidian.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** `20/22` `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19`, `2,0 h`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** esperar los checks de CI del PR de `chore/gitignore-obsidian-plugins` y fusionar en `main`.

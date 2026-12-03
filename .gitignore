@@ -29,6 +29,10 @@ Query-Uv/
 .DS_Store
 Thumbs.db
 
-# Obsidian (estado local de interfaz únicamente)
+# Obsidian (estado local de interfaz, plugins y temas comunitarios)
 obsidian-vault/.obsidian/workspace.json
 obsidian-vault/.obsidian/workspace-mobile.json
+obsidian-vault/.obsidian/community-plugins.json
+obsidian-vault/.obsidian/plugins/
+obsidian-vault/.obsidian/themes/
+obsidian-vault/.obsidian/snippets/
