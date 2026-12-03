@@ -33,8 +33,7 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 
 | Estado Kanban | Tareas | Horas | Descripción de situación actual |
 | :--- | :--- | ---: | :--- |
-| **`done`** | [[T-01]], [[T-02]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-20]], [[T-21]], [[T-22]] | 50,0 h | 16 tareas completadas y fusionadas en `main` |
-| **`in-review`** | [[T-17]] | 3,0 h | 1 tareas en revisión / Pull Request pendiente de merge |
+| **`done`** | [[T-01]], [[T-02]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-17]], [[T-20]], [[T-21]], [[T-22]] | 53,0 h | 17 tareas completadas y fusionadas en `main` |
 | **`in-progress`** | [[T-03]], [[T-16]] | 8,0 h | 2 tareas en desarrollo o verificación local activa |
 | **`ready`** | [[T-10]], [[T-18]], [[T-19]] | 5,0 h | 3 tareas con dependencias listas para ejecutar |
 | **Total** | **22 tareas** | **66,0 h** | **60,0 h Core (`P0`+`P1`) + 6,0 h Extras (`P2`)** |
@@ -61,7 +60,7 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 | [[T-14]] | Fase-3-Dashboard | Gráficos Plotly de los 4 ejes con CSV reales | `P0` | Dev 4 | 6,0 h | `2026-12-05` → `2026-12-06` | [[T-11]], [[T-13]] | `done` |
 | [[T-15]] | Fase-3-Dashboard | Refinamiento UX/UI y guía `dashboard/README.md` | `P1` | Dev 4 | 3,0 h | `2026-12-06` → `2026-12-07` | [[T-14]] | `done` |
 | [[T-16]] | Fase-4-QA-Entrega | Pruebas E2E, casos borde y auditoría de seguridad | `P0` | Dev 3 | 4,0 h | `2026-12-06` → `2026-12-07` | [[T-11]], [[T-14]] | `in-progress` |
-| [[T-17]] | Fase-4-QA-Entrega | Documentación integral en `README.md` | `P0` | Dev 1 | 3,0 h | `2026-12-07` → `2026-12-07` | [[T-10]], [[T-15]], [[T-16]] | `in-review` |
+| [[T-17]] | Fase-4-QA-Entrega | Documentación integral en `README.md` | `P0` | Dev 1 | 3,0 h | `2026-12-07` → `2026-12-07` | [[T-10]], [[T-15]], [[T-16]] | `done` |
 | [[T-18]] | Fase-4-QA-Entrega | Validación final cruzada 1:1 (MySQL vs CSV vs Dashboard) | `P1` | Dev 2 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-16]], [[T-17]] | `ready` |
 | [[T-19]] | Fase-4-QA-Entrega | Cierre PRs en `main`, checklist briefing y demo (23:59) | `P1` | Dev 1 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-17]], [[T-18]] | `ready` |
 | [[T-20]] | Fase-5-Extras | **Extra P2:** Tabla resumen ordenable y descargable CSV | `P2` | Dev 4 | 1,5 h | `2026-12-07` → `2026-12-08` | [[T-16]] | `done` |
