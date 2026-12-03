@@ -1,9 +1,9 @@
 ---
-title: "ADR-003: Caché por Huella de CSV y Filtros por Grano en Streamlit"
+titulo: "ADR-003: Caché por Huella de CSV y Filtros por Grano en Streamlit"
 id: ADR-003
-type: adr
-status: accepted
-date: "2026-12-02"
+tipo: adr
+estado: aceptada
+fecha: "2026-12-02"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - adr

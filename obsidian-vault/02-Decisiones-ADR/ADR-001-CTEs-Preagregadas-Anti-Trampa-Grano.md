@@ -1,9 +1,9 @@
 ---
-title: "ADR-001: CTEs Pre-agregadas y Estrategia Anti-Trampa del Grano"
+titulo: "ADR-001: CTEs Pre-agregadas y Estrategia Anti-Trampa del Grano"
 id: ADR-001
-type: adr
-status: accepted
-date: "2026-12-01"
+tipo: adr
+estado: aceptada
+fecha: "2026-12-01"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - adr

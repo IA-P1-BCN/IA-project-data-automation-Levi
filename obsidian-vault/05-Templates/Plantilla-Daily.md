@@ -1,5 +1,6 @@
 ---
-type: daily
+titulo: "Daily {{date}}"
+tipo: daily
 fecha: "{{date}}"
 hora_creacion: "{{time}}"
 dia_semana: ""

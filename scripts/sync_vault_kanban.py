@@ -233,7 +233,9 @@ def sync_task_file(path: Path, task_state: dict[str, Any]) -> dict[str, Any]:
         else:
             updated_entries.append((k, v))
 
-    rendered = serialize_frontmatter(updated_entries, body)
+    # Mantener sincronizado el badge inline `> **Estado:** `...`` en el cuerpo si existe
+    body_synced = re.sub(r"(>\s*\*\*Estado:\*\*\s*)`[^`]+`", rf"\g<1>`{new_status}`", body, count=1)
+    rendered = serialize_frontmatter(updated_entries, body_synced)
     if rendered != original:
         path.write_text(rendered, encoding="utf-8")
 
@@ -380,11 +382,15 @@ def sync_daily_file(
     entries, body = parse_frontmatter(original)
     meta = dict(entries)
 
-    # Normalizar `tipo: daily` -> `type: daily` si existiera
-    if any(k == "tipo" for k, _ in entries) and not any(k == "type" for k, _ in entries):
-        entries = [("type" if k == "tipo" else k, "daily" if k == "tipo" else v) for k, v in entries]
+    # Normalizar `type: daily` -> `tipo: daily` si existiera y eliminar clave inglesa `type`
+    has_tipo = any(k == "tipo" for k, _ in entries)
+    has_type = any(k == "type" for k, _ in entries)
+    if has_type and not has_tipo:
+        entries = [("tipo" if k == "type" else k, "daily" if k == "type" else v) for k, v in entries]
     else:
-        entries = _set_or_insert_entry(entries, "type", "daily", after_key="title")
+        entries = [(k, v) for k, v in entries if k != "type"]
+        after_title = "titulo" if any(k == "titulo" for k, _ in entries) else "title"
+        entries = _set_or_insert_entry(entries, "tipo", "daily", after_key=after_title)
 
     existing_estado = _unquote(meta.get("estado", ""))
     if daily_state and daily_state.get("status"):
@@ -510,6 +516,8 @@ def sync_dailies_moc(moc_path: Path, dailies_meta: dict[str, dict[str, Any]], to
                 )
                 continue
 
+        if line.strip() == 'WHERE type = "daily"':
+            line = 'WHERE tipo = "daily"'
         if line.startswith("TABLE fecha AS ") and 'estado AS "Estado"' not in line:
             line = (
                 'TABLE fecha AS "Fecha", dia_semana AS "Día", dia_sprint AS "Sprint", '

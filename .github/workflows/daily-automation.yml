@@ -19,6 +19,7 @@ on:
 permissions:
   contents: write
   issues: write
+  pull-requests: write
 
 concurrency:
   group: daily-automation-main
@@ -33,6 +34,8 @@ jobs:
     steps:
       - name: Checkout repositorio
         uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.ADD_TO_PROJECT_PAT || secrets.GITHUB_TOKEN }}
 
       - name: Configurar Python 3.12
         uses: actions/setup-python@v5
@@ -92,14 +95,33 @@ jobs:
             echo "Sincronización del vault omitida (no hay JSON exportado o falta scripts/sync_vault_kanban.py)."
           fi
 
-      - name: Commit y push de cambios en obsidian-vault/
+      - name: Abrir o actualizar PR de sincronización en obsidian-vault/
+        env:
+          GH_TOKEN: ${{ secrets.ADD_TO_PROJECT_PAT || secrets.GITHUB_TOKEN }}
+          TODAY: ${{ steps.resolve_today.outputs.today }}
         run: |
-          if [ -n "$(git status --porcelain obsidian-vault/)" ]; then
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add obsidian-vault/
-            git commit -m "chore(vault): sync kanban and daily status [skip ci]"
-            git push origin HEAD:main
-          else
+          if [ -z "$(git status --porcelain obsidian-vault/)" ]; then
             echo "Sin cambios en obsidian-vault/."
+            exit 0
           fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          BRANCH="chore/sync-obsidian-vault"
+          git checkout -B "$BRANCH"
+          git add obsidian-vault/
+          git commit -m "chore(vault): sync kanban and daily status (${TODAY})"
+          git push --force origin "$BRANCH"
+
+          PR_NUMBER="$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number')"
+          if [ -z "$PR_NUMBER" ] || [ "$PR_NUMBER" = "null" ]; then
+            PR_URL="$(gh pr create \
+              --base main \
+              --head "$BRANCH" \
+              --title "chore(vault): sync Obsidian Kanban & Daily (${TODAY})" \
+              --body "Sincronización automática de \`obsidian-vault/\` generada por \`daily-automation.yml\` (compatible con Branch Protection en \`main\`).")"
+            PR_NUMBER="${PR_URL##*/}"
+          fi
+
+          gh pr merge "$PR_NUMBER" --auto --squash --delete-branch || echo "Auto-merge no habilitado en el repositorio; PR #$PR_NUMBER listo para merge tras pasar CI."

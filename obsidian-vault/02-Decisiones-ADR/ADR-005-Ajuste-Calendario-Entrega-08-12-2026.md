@@ -1,9 +1,9 @@
 ---
-title: "ADR-005: Ajuste de Calendario de Entrega al 08/12/2026 23:59 y Adopción de Obsidian"
+titulo: "ADR-005: Ajuste de Calendario de Entrega al 08/12/2026 23:59 y Adopción de Obsidian"
 id: ADR-005
-type: adr
-status: accepted
-date: "2026-12-02"
+tipo: adr
+estado: aceptada
+fecha: "2026-12-02"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - adr

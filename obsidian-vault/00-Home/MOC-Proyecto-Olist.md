@@ -48,7 +48,7 @@ MySQL (9 tablas Olist)
 | **🗺️ Mapa Visual** | [[Mapa-Mental-Arquitectura.canvas]] | Diagrama interactivo Canvas: MySQL → SQL CTEs → ETL → CSV → Streamlit + CI/CD + Equipo |
 | **📘 Guía del Vault** | [[Guia-Uso-Obsidian]] | Cómo abrir `obsidian-vault/`, estructura PARA/MOC, YAML, Graph View y plugins |
 | **🏗️ Arquitectura** | [[MOC-Arquitectura]] | Índice técnico del pipeline, grano, modelo Olist, SQL, KPIs, Streamlit, CI/CD y seguridad |
-| **⚖️ Decisiones (ADR)** | [[MOC-Decisiones]] | Registro de decisiones de arquitectura (`ADR-001` a `ADR-005`) |
+| **⚖️ Decisiones (ADR)** | [[MOC-Decisiones]] | Registro de decisiones de arquitectura (`ADR-001` a `ADR-006`) |
 | **📋 Tareas & Kanban** | [[MOC-Tareas-y-Kanban]] | Seguimiento de las 22 tareas (`T-01`..`T-22`) repartidas en 5 fases |
 | **📅 Dailies** | [[MOC-Dailies-y-Checkpoints]] | Checkpoints diarios del `01/12` al `08/12` (Hoy: [[2026-12-03]] · Entrega: [[2026-12-08]]) |
 
@@ -72,6 +72,7 @@ MySQL (9 tablas Olist)
 - [[ADR-003-Streamlit-Cache-y-Filtros-por-Grano]]
 - [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]]
 - [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]]
+- [[ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo]]
 
 ---
 

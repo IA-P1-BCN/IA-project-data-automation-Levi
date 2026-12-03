@@ -39,6 +39,118 @@ SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
 
 TEXT_SCAN_EXTENSIONS = {".py", ".sql", ".md", ".yml", ".yaml", ".toml", ".txt", ".example", ".ps1"}
 
+FORBIDDEN_VAULT_YAML_KEYS = {"title", "type", "status", "created", "updated", "date"}
+VALID_TASK_STATUSES = {"backlog", "ready", "in-progress", "in-review", "done"}
+WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]")
+DAILY_FILE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
+TASK_FILE_RE = re.compile(r"^T-\d{2}\.md$")
+
+REQUIRED_VAULT_DOCS = (
+    "AGENTS.md",
+    "CLAUDE.md",
+    "obsidian-vault/00-Home/MOC-Proyecto-Olist.md",
+    "obsidian-vault/01-Arquitectura-y-Conocimiento/MOC-Arquitectura.md",
+    "obsidian-vault/02-Decisiones-ADR/MOC-Decisiones.md",
+    "obsidian-vault/03-Tareas/MOC-Tareas-y-Kanban.md",
+    "obsidian-vault/04-Dailies/MOC-Dailies-y-Checkpoints.md",
+)
+
+
+def _parse_vault_frontmatter(text: str) -> tuple[dict[str, str] | None, str]:
+    """Extrae pares clave-valor de primer nivel del frontmatter YAML y el cuerpo Markdown."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return None, text
+    end_idx = None
+    for idx in range(1, len(lines)):
+        if lines[idx].strip() == "---":
+            end_idx = idx
+            break
+    if end_idx is None:
+        return None, text
+
+    meta: dict[str, str] = {}
+    for line in lines[1:end_idx]:
+        if not line.strip() or line.lstrip().startswith("#") or line.startswith((" ", "\t", "-")):
+            continue
+        if ":" in line:
+            key, val = line.split(":", 1)
+            meta[key.strip()] = val.strip().strip("\"'")
+
+    body = "\n".join(lines[end_idx + 1 :])
+    return meta, body
+
+
+def audit_obsidian_vault(project_root: Path = PROJECT_ROOT) -> list[str]:
+    """Valida reglas de agentes, esquema YAML en español, wikilinks y coherencia de tareas/ADRs/dailies."""
+    issues: list[str] = []
+
+    for rel in REQUIRED_VAULT_DOCS:
+        if not (project_root / rel).is_file():
+            issues.append(f"Falta documento clave de Gobernanza/Vault: {rel}")
+
+    vault_dir = project_root / "obsidian-vault"
+    if not vault_dir.is_dir():
+        issues.append("No existe el directorio obsidian-vault/")
+        return issues
+
+    md_files = sorted(vault_dir.rglob("*.md"))
+    valid_targets = {p.stem for p in md_files} | {p.name for p in vault_dir.rglob("*.canvas")}
+
+    for md_path in md_files:
+        rel = md_path.relative_to(vault_dir).as_posix()
+        text = md_path.read_text(encoding="utf-8")
+        meta, body = _parse_vault_frontmatter(text)
+        if meta is None:
+            issues.append(f"{rel}: falta frontmatter YAML válido")
+            continue
+
+        forbidden = sorted(FORBIDDEN_VAULT_YAML_KEYS & set(meta.keys()))
+        if forbidden:
+            issues.append(f"{rel}: claves YAML en inglés prohibidas ({', '.join(forbidden)})")
+
+        if not meta.get("tipo"):
+            issues.append(f"{rel}: falta clave YAML obligatoria 'tipo'")
+
+        # Wikilinks rotos (ignorar placeholders con {{ en 05-Templates/)
+        is_template = rel.startswith("05-Templates/")
+        for match in WIKILINK_RE.finditer(text):
+            target = match.group(1).strip()
+            if is_template and "{{" in target:
+                continue
+            if target not in valid_targets:
+                issues.append(f"{rel}: wikilink roto [[{target}]]")
+
+        # Contratos específicos por carpeta
+        if rel.startswith("03-Tareas/") and TASK_FILE_RE.match(md_path.name):
+            if meta.get("tipo") != "tarea":
+                issues.append(f"{rel}: 'tipo' debe ser 'tarea' (actual: {meta.get('tipo')!r})")
+            fm_status = meta.get("estado", "")
+            if fm_status not in VALID_TASK_STATUSES:
+                issues.append(f"{rel}: 'estado' inválido ({fm_status!r})")
+            body_status_match = re.search(r">\s*\*\*Estado:\*\*\s*`([^`]+)`", body)
+            if body_status_match and body_status_match.group(1) != fm_status:
+                issues.append(
+                    f"{rel}: desajuste de estado entre frontmatter ({fm_status!r}) "
+                    f"y cuerpo ({body_status_match.group(1)!r})"
+                )
+
+        if rel.startswith("02-Decisiones-ADR/ADR-"):
+            if meta.get("tipo") != "adr":
+                issues.append(f"{rel}: 'tipo' debe ser 'adr' (actual: {meta.get('tipo')!r})")
+            for req_key in ("id", "estado", "fecha"):
+                if not meta.get(req_key):
+                    issues.append(f"{rel}: falta clave YAML '{req_key}' en ADR")
+
+        if rel.startswith("04-Dailies/") and DAILY_FILE_RE.match(md_path.name):
+            if meta.get("tipo") != "daily":
+                issues.append(f"{rel}: 'tipo' debe ser 'daily' (actual: {meta.get('tipo')!r})")
+            for req_key in ("fecha", "estado"):
+                if not meta.get(req_key):
+                    issues.append(f"{rel}: falta clave YAML '{req_key}' en Daily")
+
+    return issues
+
 
 def _git_tracked_files() -> list[str]:
     """Devuelve la lista de archivos actualmente rastreados por Git."""
@@ -145,6 +257,22 @@ def run_audit() -> tuple[list[tuple[str, str, str]], list[str]]:
         failures.append(msg)
     else:
         checks.append(("Contratos SQL anti-trampa del grano", "PASS", "4 consultas con CTEs y sin cruce indebido"))
+
+    # 6. Integridad del Segundo Cerebro Obsidian y reglas de agentes
+    vault_issues = audit_obsidian_vault(PROJECT_ROOT)
+    if vault_issues:
+        msg = "; ".join(vault_issues)
+        checks.append(("Segundo Cerebro Obsidian y reglas de agentes", "FAIL", msg))
+        failures.append(msg)
+    else:
+        vault_md_count = len(list((PROJECT_ROOT / "obsidian-vault").rglob("*.md")))
+        checks.append(
+            (
+                "Segundo Cerebro Obsidian y reglas de agentes",
+                "PASS",
+                f"{vault_md_count} notas YAML unificadas, 0 wikilinks rotos, AGENTS.md/CLAUDE.md activos",
+            )
+        )
 
     return checks, failures
 

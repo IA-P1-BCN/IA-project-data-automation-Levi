@@ -1,6 +1,6 @@
 ---
-title: "MOC — Dailies y Checkpoints (01/12 – 08/12)"
-type: moc
+titulo: "MOC — Dailies y Checkpoints (01/12 – 08/12)"
+tipo: moc
 area: seguimiento
 fecha_creacion: 2026-12-02
 entrega_limite: "2026-12-08T23:59"
@@ -41,6 +41,6 @@ tags:
 ```dataview
 TABLE fecha AS "Fecha", dia_semana AS "Día", dia_sprint AS "Sprint", dias_restantes AS "Cuenta atrás", estado AS "Estado", github_issue AS "Issue"
 FROM "04-Dailies"
-WHERE type = "daily"
+WHERE tipo = "daily"
 SORT fecha ASC
 ```

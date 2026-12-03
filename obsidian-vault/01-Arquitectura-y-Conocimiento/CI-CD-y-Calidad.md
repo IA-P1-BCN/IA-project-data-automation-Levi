@@ -1,10 +1,10 @@
 ---
-title: "CI/CD, Auditoría y Suite de Calidad"
-type: quality
+titulo: "CI/CD, Auditoría y Suite de Calidad"
+tipo: quality
 area: arquitectura
-status: active
-created: "2026-12-02"
-updated: "2026-12-02"
+estado: activo
+fecha_creacion: "2026-12-02"
+fecha_actualizacion: "2026-12-03"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - ci-cd
@@ -32,12 +32,13 @@ Se dispara en `push` a `main`, `pull_request` hacia `main` y `workflow_dispatch`
 
 ## 2. Auditoría automatizada (`scripts/ci_audit.py`)
 
-Verifica 5 controles deterministas (y opcionalmente escribe la tabla Markdown con `--summary-file`):
+Verifica **6 controles deterministas** (y opcionalmente escribe la tabla Markdown con `--summary-file`), cubiertos por `tests/test_ci_audit.py`:
 1. **Estructura obligatoria (`REQUIRED_FILES`):** comprueba la presencia de los 17 archivos esenciales del proyecto (`main.py`, `src/*`, `queries/*.sql`, `dashboard/*`, `README.md`, `.env.example`, `requirements.txt`, `.gitignore`, `docs/*`, `tests/test_pipeline.py`).
 2. **Reglas `.gitignore`:** verifica que `.env` y `output/` estén explícitamente excluidos.
 3. **Higiene Git (`git ls-files`):** falla si hay archivos rastreados como `.env`, `.env.*` (salvo `.env.example`), `output/`, `kaggle/`, `.venv/` o `dist/`.
 4. **Escaneo de credenciales (`SECRET_PATTERNS`):** busca patrones de tokens de GitHub (`gho_`, `ghp_`), claves AWS (`AKIA...`) y bloques de clave privada en archivos rastreados.
 5. **Contratos SQL anti-trampa:** tras eliminar comentarios `--`, exige `WITH` en los 4 `.sql` y prohíbe cualquier referencia a `order_payments` en `catalogo_productos.sql` y `vendedores.sql`.
+6. **Segundo Cerebro Obsidian y reglas de agentes (`audit_obsidian_vault`):** exige `AGENTS.md`, `CLAUDE.md` y los 5 MOCs del vault; valida frontmatter YAML en español (`tipo` obligatorio y prohibición de claves inglesas `title`/`type`/`status`/`created`/`updated`/`date`); exige `0` wikilinks rotos y coherencia de `estado` en tareas `T-XX.md`, ADRs y dailies.
 
 ## 3. Suite de pruebas (`tests/test_pipeline.py`)
 
@@ -56,7 +57,7 @@ Se dispara en `push` a `main`, tags `v*` o `workflow_dispatch`:
 
 ## Notas relacionadas
 
-- Decisión arquitectónica: [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]]
+- Decisiones arquitectónicas: [[ADR-004-GitHub-Flow-y-CI-CD-MySQL8]] · [[ADR-006-Integracion-Agentes-Branch-Protection-y-Obsidian-Vivo]]
 - Seguridad y flujo Git: [[Seguridad-y-GitHub-Flow]]
 - Arquitectura del ETL validado: [[Arquitectura-Pipeline]] · [[Grano-y-Trampa-del-Grano]]
 - Tareas vinculadas: [[T-05]], [[T-16]], [[T-18]], [[T-19]]

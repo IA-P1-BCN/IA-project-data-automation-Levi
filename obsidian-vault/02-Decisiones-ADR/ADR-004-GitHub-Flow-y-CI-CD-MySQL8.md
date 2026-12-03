@@ -1,9 +1,9 @@
 ---
-title: "ADR-004: GitHub Flow sobre main y CI/CD con MySQL 8.0 Real"
+titulo: "ADR-004: GitHub Flow sobre main y CI/CD con MySQL 8.0 Real"
 id: ADR-004
-type: adr
-status: accepted
-date: "2026-12-02"
+tipo: adr
+estado: aceptada
+fecha: "2026-12-02"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - adr
