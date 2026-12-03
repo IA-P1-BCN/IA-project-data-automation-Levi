@@ -3,7 +3,7 @@ titulo: "MOC — Tareas y Kanban (T-01 a T-22)"
 tipo: moc
 area: gestion
 fecha_creacion: 2026-12-02
-fecha_actualizacion: 2026-12-03
+fecha_actualizacion: 2026-12-04
 entrega_limite: "2026-12-08T23:59"
 tags:
   - moc
@@ -16,7 +16,7 @@ tags:
 > [!IMPORTANT] Ventana canónica y entrega límite
 > - **Ventana de ejecución:** `2026-12-01` → `2026-12-08` (**8 días**).
 > - **Entrega límite oficial:** **Martes `2026-12-08` a las `23:59`** (ver [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]] y [[Roadmap-Entrega-2026-12-08]]).
-> - **Estado sincronizado al:** `2026-12-03` (sincronizado automáticamente con GitHub Projects)
+> - **Estado sincronizado al:** `2026-12-04` (sincronizado automáticamente con GitHub Projects)
 
 Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automation**. Funciona al 100% con tablas Markdown estáticas y wikilinks nativos, e incluye consultas opcionales para **Dataview**.
 
@@ -25,11 +25,11 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 ## 🧭 Navegación rápida
 
 - 🏠 [[MOC-Proyecto-Olist]] · 🗓️ [[Roadmap-Entrega-2026-12-08]] · 📅 [[MOC-Dailies-y-Checkpoints]]
-- 🏗️ [[MOC-Arquitectura]] · 📐 [[MOC-Decisiones]] · 🕒 Hoy: [[2026-12-03]]
+- 🏗️ [[MOC-Arquitectura]] · 📐 [[MOC-Decisiones]] · 🕒 Hoy: [[2026-12-04]]
 
 ---
 
-## 📊 Resumen del tablero Kanban (corte `2026-12-03`)
+## 📊 Resumen del tablero Kanban (corte `2026-12-04`)
 
 | Estado Kanban | Tareas | Horas | Descripción de situación actual |
 | :--- | :--- | ---: | :--- |
