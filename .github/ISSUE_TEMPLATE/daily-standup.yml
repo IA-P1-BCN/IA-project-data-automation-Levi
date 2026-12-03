@@ -1,0 +1,60 @@
+name: "Daily Stand-up"
+description: "Registra el seguimiento diario del sprint (01/12 – 08/12) para sincronizarlo con GitHub Projects y Obsidian"
+title: "[Daily] YYYY-MM-DD — Día X/8"
+labels: ["daily"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Plantilla de seguimiento diario conectada al flujo automático de **GitHub Projects v2** (`Tipo = Daily`) y `obsidian-vault/04-Dailies/`.
+        - Si existe algún bloqueo activo, añade la etiqueta `daily:blocked` para mover automáticamente la tarjeta a **In Review**.
+
+  - type: input
+    id: daily_date
+    attributes:
+      label: "Fecha (YYYY-MM-DD)"
+      description: "Fecha exacta del Daily en formato ISO (Europe/Madrid)."
+      placeholder: "2026-12-03"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: sprint_day
+    attributes:
+      label: "Día del sprint"
+      options:
+        - "Día 1/8 (01/12)"
+        - "Día 2/8 (02/12)"
+        - "Día 3/8 (03/12)"
+        - "Día 4/8 (04/12)"
+        - "Día 5/8 (05/12)"
+        - "Día 6/8 (06/12)"
+        - "Día 7/8 (07/12)"
+        - "Día 8/8 (08/12)"
+    validations:
+      required: true
+
+  - type: textarea
+    id: yesterday
+    attributes:
+      label: "Ayer (progreso completado)"
+      placeholder: "- PRs fusionados o tareas T-XX completadas..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: today
+    attributes:
+      label: "Hoy (objetivos del día)"
+      placeholder: "- Tareas T-XX en curso y revisiones cruzadas..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: blockers
+    attributes:
+      label: "Bloqueos"
+      description: "Indica cualquier impedimento; si bloquea el avance, añade la etiqueta `daily:blocked`."
+      placeholder: "- Ninguno"
+    validations:
+      required: false

@@ -2,7 +2,14 @@
 <!-- Describe brevemente qué resuelve este PR y qué archivos principales toca. -->
 
 ## Tarjeta Kanban vinculada
-<!-- Usa Closes #NUMERO para mover la tarjeta automáticamente a Done al fusionar. -->
+<!--
+Automatización Kanban (GitHub Projects v2):
+- Incluye `[T-XX]` en el nombre de la rama (ej. `feat/T-06-sql`), título del PR o cuerpo, y/o `Closes #NUMERO` abajo.
+- Rama `T-XX` / `issue-N` o PR en borrador (Draft) -> mueve la tarjeta a `In Progress`.
+- PR abierto listo para revisión (`Ready for review`) -> mueve el PR y la(s) tarjeta(s) vinculada(s) a `In Review`.
+- PR con `Changes requested` -> devuelve a `In Progress`.
+- PR fusionado en `main` -> mueve a `Done` y cierra automáticamente los issues vinculados.
+-->
 Closes #
 
 ## Tipo de cambio

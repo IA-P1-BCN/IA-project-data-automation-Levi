@@ -52,3 +52,23 @@
 - name: "role:dev-4"
   color: "C2E0C6"
   description: "Responsable: Dev 4 (Dashboard Streamlit / Plotly)"
+
+- name: "ready"
+  color: "0E8A16"
+  description: "Tarea lista para tomar (dependencias resueltas)"
+
+- name: "daily"
+  color: "5319E7"
+  description: "Seguimiento diario (Daily Stand-up)"
+
+- name: "daily:today"
+  color: "1D76DB"
+  description: "Daily activa del día en curso"
+
+- name: "daily:blocked"
+  color: "B60205"
+  description: "Daily con bloqueos pendientes de revisión"
+
+- name: "daily:done"
+  color: "0E8A16"
+  description: "Daily cerrada y completada"
