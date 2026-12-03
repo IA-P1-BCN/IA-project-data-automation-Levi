@@ -207,3 +207,21 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Nota operativa (`daily-automation.yml`):** al estar activo `enforce_admins: true` sobre `main`, el paso `git push origin HEAD:main` de `.github/workflows/daily-automation.yml` puede ser rechazado por la protección de rama; si ocurre, se deberá adaptar dicho workflow para crear un PR automático en lugar de pushear directo a `main`.
   - **Siguiente paso:** revisar/fusionar el PR de esta rama, cerrar la revisión pre-freeze de `T-16` y completar `T-18` y `T-19`.
+
+---
+
+## 7. Entrada #6 — 2026-12-03 (Ajuste de Branch Protection a 0 aprobaciones para colaborador único)
+
+- **Fecha/Hora:** `2026-12-03 21:57`
+- **Agente/Swarm:** Agente coordinador (`Antigravity`)
+- **Objetivo:** Permitir al único colaborador activo del repositorio fusionar Pull Requests hacia `main` sin requerir aprobación de un segundo usuario, manteniendo el resto de protecciones estrictas.
+- **Acciones realizadas:**
+  - Actualizada la protección de `main` mediante `gh api -X PUT .../branches/main/protection` ajustando `required_approving_review_count` de `1` a `0` (`dismiss_stale_reviews: false`) y conservando `required_pull_request_reviews`, `enforce_admins: true`, `required_conversation_resolution: true`, `allow_force_pushes: false`, `allow_deletions: false` y los 3 checks obligatorios de CI con `strict: true`.
+  - Añadida esta Entrada #6 en `agent-logs/registro-acciones.md` dentro de la rama `docs/registro-proteccion-rama-main` (PR `#59`).
+- **Verificaciones ejecutadas:**
+  - `gh api repos/IA-P1-BCN/IA-project-data-automation-Levi/branches/main/protection` confirmando `approvals: 0`, `enforce_admins: true` y los 3 checks obligatorios.
+  - `gh pr view 59 --json mergeable,mergeStateStatus,reviewDecision,state,url` confirmando que desaparece el bloqueo por revisión.
+- **Archivos creados/modificados:**
+  - Actualizado: `agent-logs/registro-acciones.md` (Entrada #6).
+- **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
+- **Próximos pasos / Bloqueos:** Esperar a que terminen los 3 checks de CI del nuevo commit en el PR `#59` y fusionar en `main`.
