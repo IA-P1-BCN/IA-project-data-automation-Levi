@@ -178,3 +178,32 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
   - Actualizado: `agent-logs/registro-acciones.md` (Entrada #4).
 - **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
 - **Próximos pasos / Bloqueos:** Revisión y merge del PR `#58` hacia `main`.
+
+---
+
+## 6. Entrada #5 — 2026-12-03 (Visibilidad pública y Branch Protection sobre `main`)
+
+- **Fecha/Hora:** `2026-12-03 21:40`
+- **Agente/Swarm:** Agente coordinador (`Antigravity`)
+- **Objetivo:** Hacer público el repositorio tras auditar el historial y activar las reglas oficiales de protección de rama sobre `main` en GitHub.
+- **Acciones realizadas:**
+  - Verificado que `.venv\Scripts\python.exe scripts/ci_audit.py` (`5/5` `[PASS]`) y `git log --all --stat -- .env kaggle output` (vacío) no exponen secretos ni datos sensibles en el historial.
+  - Cambiada la visibilidad de `IA-P1-BCN/IA-project-data-automation-Levi` a `public` (`private: false`) para habilitar GitHub Branch Protection (bloqueado previamente con HTTP `403` en plan Free privado).
+  - Configurados los ajustes del repositorio: `delete_branch_on_merge: true`, `allow_squash_merge: true`, `allow_merge_commit: true`, `allow_rebase_merge: false`, `allow_update_branch: true`.
+  - Activada Branch Protection sobre `main` mediante `gh api -X PUT .../branches/main/protection` con:
+    - `enforce_admins: true` (impide push directo a `main` incluso a administradores).
+    - `required_pull_request_reviews`: `1` aprobación obligatoria y `dismiss_stale_reviews: true`.
+    - `required_conversation_resolution: true`.
+    - `allow_force_pushes: false` y `allow_deletions: false`.
+    - `required_status_checks`: `strict: true` exigiendo `Lint (Ruff) & Security/Contract Audit`, `Unit Tests, Grain Trap & Streamlit AppTest` y `MySQL 8.0 Real SQL, ETL & Dashboard E2E`.
+  - Creada la rama `docs/registro-proteccion-rama-main` desde `main` (`07fbec2`, tras fusionarse el PR `#58`) para registrar esta Entrada #5 mediante PR.
+- **Verificaciones ejecutadas:**
+  - `gh api repos/IA-P1-BCN/IA-project-data-automation-Levi --jq "{private:.private,visibility:.visibility}"` → `{"private":false,"visibility":"public"}`.
+  - `gh api repos/IA-P1-BCN/IA-project-data-automation-Levi/branches/main/protection` → HTTP `200` confirmando todas las reglas activas.
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`5/5` `[PASS]`).
+- **Archivos creados/modificados:**
+  - Actualizado: `agent-logs/registro-acciones.md` (Entrada #5).
+- **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
+- **Próximos pasos / Bloqueos:**
+  - **Nota operativa (`daily-automation.yml`):** al estar activo `enforce_admins: true` sobre `main`, el paso `git push origin HEAD:main` de `.github/workflows/daily-automation.yml` puede ser rechazado por la protección de rama; si ocurre, se deberá adaptar dicho workflow para crear un PR automático en lugar de pushear directo a `main`.
+  - **Siguiente paso:** revisar/fusionar el PR de esta rama, cerrar la revisión pre-freeze de `T-16` y completar `T-18` y `T-19`.
