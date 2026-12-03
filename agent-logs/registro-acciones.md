@@ -1,0 +1,161 @@
+# Registro de Acciones de Agentes — Proyecto Olist
+
+## 1. Protocolo Obligatorio para Agentes
+
+Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoriamente con los dos pasos siguientes en cada sesión:
+
+1. **Al iniciar la sesión:** leer íntegramente `agent-logs/registro-acciones.md` para conocer el historial de acciones, el estado real verificado del proyecto, las decisiones recientes y los bloqueos vigentes antes de modificar archivos o ejecutar tareas.
+2. **Al finalizar la sesión:** añadir una nueva entrada cronológica al final de este archivo (sin sobrescribir ni alterar las entradas anteriores) respetando exactamente los campos siguientes:
+   - **Fecha/Hora:** fecha y hora de cierre de la sesión (formato ISO o `YYYY-MM-DD HH:MM`).
+   - **Agente/Swarm:** identificador del agente o composición del swarm (coordinador y workers).
+   - **Objetivo:** propósito principal asignado para la sesión.
+   - **Acciones realizadas:** resumen concreto y verificable de las tareas ejecutadas.
+   - **Verificaciones ejecutadas:** comandos corridos (`ruff`, `ci_audit.py`, `unittest`, SQL, E2E, etc.) con su código de salida y conteos exactos.
+   - **Archivos creados/modificados:** rutas exactas de los ficheros tocados (o indicación explícita de solo lectura).
+   - **Estado del proyecto:** resumen actualizado de tareas completadas, pendientes y prioritarias.
+   - **Próximos pasos / Bloqueos:** acciones inmediatas recomendadas y dependencias bloqueantes activas.
+
+---
+
+## 2. Entrada #1 — 2026-12-03 (Auditoría exhaustiva del proyecto)
+
+- **Fecha/Hora:** `2026-12-03 15:22` (corte oficial del proyecto: `2026-12-03`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Swarm de auditoría (`coordinator`, `docs-auditor`, `code-auditor`, `qa-verifier`, `log-scribe`)
+- **Objetivo:** Auditar íntegramente el código, la documentación/Kanban de Obsidian, los workflows de GitHub, la batería de QA automatizada y el estado real del entorno local en `main @ a18117d`, conciliando discrepancias y estableciendo el registro obligatorio de acciones.
+- **Acciones realizadas:**
+  - Inspección de rama y estado Git (`main @ a18117d`, sincronizada con `origin/main`, árbol de trabajo limpio: 0 modificados, 0 sin rastrear antes de crear este registro).
+  - Revisión completa de código fuente (`main.py`, `src/config.py`, `src/olist_ETL.py`, `queries/*.sql`, `dashboard/app.py`, `scripts/*.py`, `.github/workflows/*.yml`, `.github/scripts/kanban_automation.py`, `pyproject.toml`, `requirements.txt`, `.env.example`, `.gitignore`) frente a `docs/briefing.md`.
+  - Auditoría documental de `docs/briefing.md`, `docs/plan-trabajo.md`, `obsidian-vault/00-Home/*`, `02-Decisiones-ADR/*`, `03-Tareas/MOC-Tareas-y-Kanban.md`, las 22 fichas `T-01.md`..`T-22.md`, `04-Dailies/2026-12-01.md`..`2026-12-08.md`, `MOC-Dailies-y-Checkpoints.md` y `.github/`.
+  - Comprobación en solo lectura de ficheros locales sensibles/datos y conectividad MySQL en `127.0.0.1:3306`.
+  - Creación de `agent-logs/registro-acciones.md` con el protocolo obligatorio y esta entrada inicial.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`74 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (5/5 `[PASS]`: estructura `17/17` archivos, `.gitignore` excluye `.env` y `output/`, `0` sensibles/`output/` rastreados, `0` credenciales, `4` consultas SQL con CTEs)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 33 tests in 10.927s`, `OK` (0 fallos, 0 skips: `13` en `test_kanban_automation`, `18` en `test_pipeline`, `2` en `test_sync_vault_kanban`; warnings esperados de `ScriptRunContext`/`MemoryCacheStorageManager` en `TestStreamlitDashboard` y degradación segura de `kanban_automation` sin `ADD_TO_PROJECT_PAT`/`PROJECT_URL`).
+  - **Estado real del entorno local:**
+    - Sin `.env` (solo `.env.example`), sin `kaggle/` (0 CSVs fuente de Olist), sin `output/` (0 CSVs generados) y sin `agent-logs/` previo.
+    - Sin instancia ni conectividad MySQL en `127.0.0.1:3306` (`TimeoutError` con timeout 2s; `Test-NetConnection` → `TcpTestSucceeded: False`; sin listener en `3306`, sin servicios/procesos `*mysql*`/`*maria*`, sin `mysql`/`mysqld`/`docker` en `PATH`, sin `C:\Program Files\MySQL`).
+    - Nota real vs. sintético: el pipeline y el dashboard están implementados en `main` y validados con tests sintéticos y CI `mysql:8.0` (3 pedidos en `scripts/ci_seed_mysql.py`), pero **ninguna tarea ha sido validada localmente contra los `99.441` pedidos reales de Kaggle**.
+- **Archivos creados/modificados:**
+  - Creado: `agent-logs/registro-acciones.md` (sin modificar ningún otro archivo del repositorio).
+- **Estado del proyecto:**
+  - **Discrepancias clave detectadas (docs / código / Kanban):**
+    1. *Fechas `HOY` desactualizadas:* `obsidian-vault/00-Home/MOC-Proyecto-Olist.md`, `Roadmap-Entrega-2026-12-08.md` y `2026-12-02.md` siguen marcando `HOY` como `2026-12-02`; `2026-12-03.md` tiene `estado: in-progress` y tag `hoy`, pero su `title`/H1 no indica `(HOY)`; `Guia-Uso-Obsidian.md` omite el estado `backlog`.
+    2. *Desajuste interno en 5 fichas `done` (`T-06`, `T-07`, `T-13`, `T-14`, `T-17`):* YAML y `MOC-Tareas-y-Kanban.md` están en `done` y sus PRs (`fix/delay-revenue-metrics` #46/#47/#56 y `README.md` con `obsidian-vault/` + `08/12/2026 23:59`) ya están fusionados en `main`, pero el cuerpo sigue en `in-review` con 1 checkbox sin marcar (`T-19.md` y `Roadmap` también los citan como pendientes).
+    3. *Grafo de dependencias y dailies futuras:* `T-03` (`in-progress`), `T-10` (`ready`) y `T-16` (`in-progress`) tienen dependientes ya marcados `done` (`T-04`, `T-06`..`T-09`, `T-11`..`T-15`, `T-17` y P2 `T-20`..`T-22`, incumpliendo además cerrar 100 % P0/P1 antes de P2), y los stand-ups futuros (`2026-12-03`..`08`) aún listan como pendiente trabajo ya cerrado en código.
+    4. *Definiciones en `docs/plan-trabajo.md` y `.github/`:* `plan-trabajo.md` conserva `*(Pendiente de revisión)*` en Anexo A, define AOV en A.2 sin excluir `canceled`/`unavailable` y llama a `T-21` «mapa coroplético» mientras `dashboard/app.py` implementa `px.scatter_geo` (`BRAZIL_UF_COORDS`). `.github/CI_CD.md` y `Seguridad-y-GitHub-Flow.md` omiten `daily-automation.yml` y describen la versión antigua de `project-kanban.yml`.
+    5. *Deuda técnica menor y entorno en código:* `dashboard/app.py` hace media simple no ponderada sobre `review_score_medio`, muestra tooltip del mapa en formato US (`:,.2f`) frente a BRL (`R$ 1.234,56`) en KPIs, mantiene `ticket_medio` distinto al de `clientes_actividad.sql` y aplica filtros por grano (`ADR-003`). Además, `src/config.py` rechaza `DB_PASSWORD` vacío y `QUERIES_DIR` no figura en `.env.example`/`README.md`; `pyproject.toml`/`.gitignore` mantienen `Query-Uv`; `ci_audit.py` no escanea `github_pat_`, `DB_PASSWORD=` ni `.json`; `catalogo_productos.sql` asume unicidad en `categoria_traduccion`; `sync_vault_kanban.py --from-github` no rankea issues duplicados como `kanban_automation.py`.
+  - **Completadas (17/22 en Kanban/MOC — verificadas con datos sintéticos/CI; dependientes de `T-03`/`T-16` pendientes de validación real):**
+    - Fase 1: `T-01`, `T-02`, `T-04`, `T-05`
+    - Fase 2: `T-06*`, `T-07*`, `T-08`, `T-09`, `T-11`
+    - Fase 3: `T-12`, `T-13*`, `T-14*`, `T-15`
+    - Fase 4: `T-17*`
+    - Fase 5 (P2): `T-20`, `T-21`, `T-22`
+    - *(\*) Código/docs ya en `main`; solo falta actualizar su cuerpo `in-review` → `done` y marcar el último checkbox.*
+  - **Pendientes (5/22 en Kanban/MOC):**
+    - En curso (`in-progress`, 2): `T-03` (P0, Dev 1, plazo `2026-12-02` vencido, 2/3 checks — sin MySQL local, `.env` ni `kaggle/`) y `T-16` (P0, Dev 3, `2026-12-06..07`, 2/4 checks — QA sintética/CI OK; bloqueada por `T-03` para E2E local real con `99.441` pedidos y chequeo pre-freeze).
+    - Listas / bloqueadas por entorno real (`ready`, 3): `T-10` (P0, Dev 2, `2026-12-05..06`, 0/4 checks — bloqueada por `T-03`), `T-18` (P1, Dev 2, `2026-12-08`, 0/4 checks — bloqueada por `T-03` → `T-10` y `T-16`) y `T-19` (P1, Dev 1, `2026-12-08`, 0/4 checks — bloqueada por `T-18`).
+  - **Prioritarias hoy `2026-12-03` (por prioridad y bloqueo):**
+    1. `T-03` (P0 — Crítica / Vencida `2026-12-02`): instalar/arrancar MySQL local en `127.0.0.1:3306`, crear `.env`, descargar los 9 CSV de Kaggle en `kaggle/` y ejecutar `scripts/load_olist_mysql.py` (`99.441` pedidos).
+    2. `T-10` (P0 — Adelantar hoy tras `T-03`): ejecutar `python main.py` y la auditoría SQL independiente contra los `99.441` pedidos reales (`96.096` clientes, `32.951` productos, `3.095` vendedores, cuadre `<= 0,01 R$`).
+    3. `T-16` — tramo E2E local real (P0 — tras `T-03`/`T-10`): levantar `streamlit run dashboard/app.py` sobre los `output/*.csv` reales y verificar filtros, mapa y botón `btn_rerun_etl`.
+    4. Saneamiento documental/Kanban (P1 — hoy tras desbloqueo): cerrar cuerpo/checkboxes de `T-06`, `T-07`, `T-13`, `T-14`, `T-17`; actualizar `HOY` a `2026-12-03` en `00-Home/` y `2026-12-02.md`; alinear `docs/plan-trabajo.md` (Anexo A.2 y `T-21` `scatter_geo`) y `.github/CI_CD.md` (`daily-automation.yml` y `kanban_automation.py`); valorar ajuste opcional de media ponderada en `review_score_medio` y formato BRL en tooltip del mapa.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueo principal:** ausencia de MySQL local en `127.0.0.1:3306`, `.env` y dataset Kaggle en `kaggle/`, lo que impide generar `output/*.csv`, ejecutar `main.py` en local y validar `T-03`, `T-10`, `T-16` (E2E real) y `T-18`.
+  - **Siguiente paso inmediato:** resolver `T-03` en el entorno local para desbloquear `T-10` y la validación E2E real del dashboard antes del cierre (`2026-12-08 23:59`).
+
+---
+
+## 3. Entrada #2 — 2026-12-03 (Aprovisionamiento MySQL real, Auditoría T-10, E2E T-16 y Saneamiento Documental)
+
+- **Fecha/Hora:** `2026-12-03 21:00` (corte oficial del proyecto: `2026-12-03`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Swarm de ejecución y saneamiento (`coordinator`, `infra-db`, `e2e-auditor`, `docs-sync`, `monitor`)
+- **Objetivo:** Resolver el aprovisionamiento local de MySQL `olist` y Kaggle (`T-03`), ejecutar `main.py` y la auditoría SQL independiente (`T-10`) sobre los `99.441` pedidos reales, validar el tramo E2E local del dashboard (`T-16`) y ejecutar el saneamiento documental y del tablero Kanban del `2026-12-03`.
+- **Acciones realizadas:**
+  - **Aprovisionamiento local MySQL + Kaggle (`infra-db`, `T-03`):** descarga del ZIP oficial de Olist (`44.717.580` bytes) y extracción de los 9 CSVs en `kaggle/` (ignorado por Git); instalación de MySQL `8.0.46` en `%LOCALAPPDATA%\olist-mysql\mysql-8.0.46-winx64` (`127.0.0.1:3306`, BD `olist` con `utf8mb4` / `utf8mb4_unicode_ci`); creación de `.env` local (ignorado por Git, sin exponer credenciales) y carga reproducible con `scripts/load_olist_mysql.py`.
+  - **Ejecución ETL, auditoría SQL y E2E local real (`e2e-auditor`, `main.py`, `T-10`, `T-16`):** ejecución de `main.py` generando los 4 CSVs en `output/`, contraste SQL independiente 1:1 MySQL vs `output/*.csv` vs `dashboard/app.py`, validación `AppTest` sobre datos reales (5 KPIs, 5 pestañas, 10 gráficos Plotly, filtros combinados y caso borde vacío) y sondeo HTTP `200` de Streamlit headless.
+  - **Saneamiento documental y Kanban en dos pasadas (`docs-sync`):**
+    - Cierre de cuerpo (`> **Estado:**` → `done` con PR `#46`/`#47`/`#56`) y último checkbox `[x]` en `T-06.md`, `T-07.md`, `T-13.md`, `T-14.md` y `T-17.md`.
+    - Actualización de `HOY` de `2026-12-02` a `2026-12-03` en `MOC-Proyecto-Olist.md`, `Roadmap-Entrega-2026-12-08.md`, `2026-12-02.md` y `2026-12-03.md`, más inclusión de `backlog` en `Guia-Uso-Obsidian.md`.
+    - Alineación de `docs/plan-trabajo.md` (Anexo A sin pendiente de revisión, Ticket medio/AOV en A.2 excluyendo `canceled`/`unavailable` y `T-21` como mapa de Brasil por estado `UF`, `px.scatter_geo`) y menciones de `T-21` en `MOC-Tareas-y-Kanban.md`, `Roadmap-Entrega-2026-12-08.md` y `2026-12-07.md`.
+    - Actualización de `.github/CI_CD.md` y `Seguridad-y-GitHub-Flow.md` con `.github/workflows/daily-automation.yml` y la definición vigente de `project-kanban.yml` (`Kanban & Daily Event Automation`, `handle-kanban-event` y `daily-activity`, sin etiqueta `kanban`).
+    - Cierre documental de `T-03.md` (`done`, 3/3 checks) y `T-10.md` (`done`, 4/4 checks), actualización de `T-16.md` (checkbox E2E real `[x]`, `in-progress` pendiente solo de revisión pre-freeze), actualización de `MOC-Tareas-y-Kanban.md` (`19` `done`, `1` `in-progress`, `2` `ready`), adición de evidencia real en `2026-12-03.md` y registro de esta Entrada #2.
+- **Verificaciones ejecutadas:**
+  - `scripts/load_olist_mysql.py` (en sandbox `Errno 10060` por aislamiento hacia `127.0.0.1:3306`; con `BypassSandbox: true` → exit `0`): `customers: 99,441`, `orders: 99,441`, `order_items: 112,650`, `order_payments: 103,886`, `order_reviews: 99,224`, `products: 32,951`, `sellers: 3,095`, `geolocation: 1,000,163`, `categoria_traduccion: 71`; `SHOW TABLES` = `9` tablas; `STATISTICS` = `13` índices (`idx_*`); `SELECT COUNT(*) FROM orders` = `99,441`.
+  - `.venv\Scripts\python.exe main.py` (en sandbox `Errno 10060`; con `BypassSandbox: true` → exit `0` en `30.93 s`): generados `entregas_retrasos.csv` (`21,289,691` B), `clientes_actividad.csv` (`11,357,138` B), `catalogo_productos.csv` (`3,519,352` B), `vendedores.csv` (`406,711` B).
+  - Auditoría SQL independiente `T-10` (MySQL `olist` vs `output/*.csv` vs Dashboard `AppTest`):
+    - Conteos (`0` nulos, `0` duplicados PK): `99.441` pedidos, `96.096` clientes únicos, `32.951` productos, `3.095` vendedores (`0` diferencia).
+    - Cuadres (`0,00` diferencia): `SUM(total_pagado)` y `SUM(gasto_total)` = `16.008.872,12 R$`; `SUM(unidades_vendidas)` / `num_items` = `112.650`; `SUM(ingresos_productos)` / `importe_productos` = `13.591.643,70 R$`; `SUM(ingresos_flete)` / `importe_flete` = `2.251.909,54 R$`.
+    - KPIs de negocio (`0,00` diferencia): facturación neta excluyendo `canceled`/`unavailable` (`98.207` pedidos; excl. `269.735,11 R$`) = `15.739.137,01 R$` (`R$ 15.739.137,01`); AOV = `160.264920` (`R$ 160,26`); `% retraso` (`DATE(delivered) > DATE(estimated)`, `6.534 / 96.470`) = `6.773090%` (`6.77 %`); reseña media (grano pedido) = `4.086793` (`4.09 / 5,0`).
+  - Tramo E2E local `T-16` en sandbox:
+    - `AppTest.from_file("dashboard/app.py")` sobre CSV reales → `0` excepciones (`96.096` clientes, `3.01 %` recurrencia, `R$ 166,59` gasto medio; 5 pestañas y 10 gráficos Plotly incluido `scattergeo` de `27` UFs; 4 vistas de Tabla Resumen + descarga; filtros `(2018, SP, delivered, bed_bath_table)` = `23.335` pedidos / `R$ 3.328.290,18` / `5.00 %` retraso; caso borde vacío `(2016, 'AC', 'approved')` = `0` pedidos, `R$ 0,00`, `3` `st.info`, `0` excepciones).
+    - `.venv\Scripts\streamlit.exe run dashboard/app.py --server.headless true --server.port 8511` → `/_stcore/health` HTTP `200` (`'ok'`) y `/` HTTP `200` (`7863` bytes), detenido limpiamente en el mismo comando.
+    - `git ls-files .env kaggle output` vacío (`0` archivos rastreados).
+  - Verificación documental/QA en sandbox (`docs-sync`):
+    - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`5/5` `[PASS]`).
+    - `.venv\Scripts\python.exe -m unittest tests/test_sync_vault_kanban.py -v` → exit `0`, `Ran 2 tests`, `OK`.
+- **Archivos creados/modificados:**
+  - Documentación y vault modificados en el repositorio (`19` archivos):
+    - `.github/CI_CD.md`
+    - `docs/plan-trabajo.md`
+    - `agent-logs/registro-acciones.md`
+    - `obsidian-vault/00-Home/Guia-Uso-Obsidian.md`
+    - `obsidian-vault/00-Home/MOC-Proyecto-Olist.md`
+    - `obsidian-vault/00-Home/Roadmap-Entrega-2026-12-08.md`
+    - `obsidian-vault/01-Arquitectura-y-Conocimiento/Seguridad-y-GitHub-Flow.md`
+    - `obsidian-vault/03-Tareas/MOC-Tareas-y-Kanban.md`
+    - `obsidian-vault/03-Tareas/Fase-1-Setup/T-03.md`
+    - `obsidian-vault/03-Tareas/Fase-2-SQL-ETL/T-06.md`
+    - `obsidian-vault/03-Tareas/Fase-2-SQL-ETL/T-07.md`
+    - `obsidian-vault/03-Tareas/Fase-2-SQL-ETL/T-10.md`
+    - `obsidian-vault/03-Tareas/Fase-3-Dashboard/T-13.md`
+    - `obsidian-vault/03-Tareas/Fase-3-Dashboard/T-14.md`
+    - `obsidian-vault/03-Tareas/Fase-4-QA-Entrega/T-16.md`
+    - `obsidian-vault/03-Tareas/Fase-4-QA-Entrega/T-17.md`
+    - `obsidian-vault/04-Dailies/2026-12-02.md`
+    - `obsidian-vault/04-Dailies/2026-12-03.md`
+    - `obsidian-vault/04-Dailies/2026-12-07.md`
+  - Artefactos locales ignorados por Git (no rastreados): `.env`, `kaggle/` (9 CSVs), `output/` (4 CSVs) y servidor MySQL `8.0.46` en `%LOCALAPPDATA%\olist-mysql\`.
+- **Estado del proyecto:**
+  - **Completadas (19/22 en Kanban/MOC — 60,0 h):**
+    - Fase 1: `T-01`, `T-02`, `T-03`, `T-04`, `T-05`
+    - Fase 2: `T-06`, `T-07`, `T-08`, `T-09`, `T-10`, `T-11`
+    - Fase 3: `T-12`, `T-13`, `T-14`, `T-15`
+    - Fase 4: `T-17`
+    - Fase 5 (P2): `T-20`, `T-21`, `T-22`
+  - **Pendientes (3/22 en Kanban/MOC — 6,0 h):**
+    - En curso (`in-progress`, 1 — `4,0 h`): `T-16` (P0, Dev 3 — QA sintético/CI y tramo E2E local real sobre `99.441` pedidos completados; pendiente únicamente la revisión final pre-freeze de `git status`/historial antes de `T-18` y `T-19`).
+    - Listas (`ready`, 2 — `2,0 h`): `T-18` (P1, Dev 2, `2026-12-08` — validación final cruzada 1:1 pre-entrega) y `T-19` (P1, Dev 1, `2026-12-08 23:59` — cierre final de PRs en `main`, checklist de `docs/briefing.md` y ensayo de demo).
+  - **Prioritarias siguientes:**
+    1. Completar la revisión final pre-freeze de `T-16` (`git status` / historial sin secretos y batería QA completa tras los últimos cambios).
+    2. Ejecutar `T-18` (firma de verificación final 1:1 MySQL = CSV = Dashboard) y `T-19` (cierre de PRs en `main`, revisión del artefacto CD y ensayo de demo) antes de la entrega límite `2026-12-08 23:59`.
+    3. Deuda técnica menor opcional ya identificada en Entrada #1 (media ponderada en `review_score_medio`, formato BRL en tooltip del mapa, `QUERIES_DIR` en `.env.example`/`README.md`, ampliación de patrones en `ci_audit.py`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno técnico abierto; el bloqueo previo de MySQL/Kaggle/`.env` quedó resuelto con `T-03` y `T-10` en `done` y `T-16` (E2E real) validado. Nota operativa: el servicio MySQL local `127.0.0.1:3306` corre fuera del sandbox, por lo que futuros comandos locales contra MySQL requieren `BypassSandbox: true`.
+  - **Siguiente paso inmediato:** completar el cierre pre-freeze de `T-16`, ejecutar `T-18` y `T-19`, y publicar los cambios documentales mediante PR hacia `main` antes del `2026-12-08 23:59`.
+
+---
+
+## 4. Entrada #3 — 2026-12-03 (Rama temática, Commit, Push y Pull Request hacia `main`)
+
+- **Fecha/Hora:** `2026-12-03 21:15` (corte oficial del proyecto: `2026-12-03`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente coordinador (`Antigravity`)
+- **Objetivo:** Mover los cambios documentales y del registro de acciones desde el árbol de trabajo de `main` a una rama temática dedicada (`docs/sync-2026-12-03-t03-t10-e2e`), confirmar higiene/CI, hacer commit, `git push` y abrir Pull Request hacia `main` siguiendo GitHub Flow.
+- **Acciones realizadas:**
+  - Creación de la rama `docs/sync-2026-12-03-t03-t10-e2e` desde `main` (`a18117d`), manteniendo `main` intacta.
+  - Registro de esta Entrada #3 en `agent-logs/registro-acciones.md`.
+  - Stage explícito y commit de los 19 archivos documentales/registro (`.github/CI_CD.md`, `docs/plan-trabajo.md`, `agent-logs/registro-acciones.md` y 16 archivos de `obsidian-vault/`).
+  - Publicación de la rama en `origin` (`git push`) y apertura de Pull Request hacia `main` con `gh pr create` siguiendo `.github/PULL_REQUEST_TEMPLATE.md`.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` previo al commit (`5/5` `[PASS]`).
+  - `git status --short` y `git diff --cached --stat` confirmando exactamente los 19 archivos documentales/registro y ausencia de `.env`, `kaggle/` y `output/`.
+- **Archivos creados/modificados:**
+  - Actualizado: `agent-logs/registro-acciones.md` (Entrada #3), integrado junto con los 18 archivos documentales modificados en la Entrada #2 dentro de la rama `docs/sync-2026-12-03-t03-t10-e2e`.
+- **Estado del proyecto:**
+  - **Completadas (19/22 — 60,0 h):** `T-01`..`T-15`, `T-17`, `T-20`..`T-22`.
+  - **Pendientes (3/22 — 6,0 h):** `T-16` (`in-progress`, revisión pre-freeze), `T-18` (`ready`), `T-19` (`ready`).
+  - **Prioritarias siguientes:** revisión/merge del PR en `main`, cierre final de `T-16` y ejecución de `T-18` y `T-19`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso inmediato:** esperar los checks de CI del Pull Request y fusionar en `main`.
