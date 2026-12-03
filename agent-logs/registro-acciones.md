@@ -162,19 +162,19 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 
 ---
 
-## 5. Entrada #4 — 2026-12-03 (Renombrado de rama y título del PR #57)
+## 5. Entrada #4 — 2026-12-03 (Renombrado de rama y apertura del PR #58)
 
-- **Fecha/Hora:** `2026-12-03 21:25`
+- **Fecha/Hora:** `2026-12-03 21:28`
 - **Agente/Swarm:** Agente coordinador (`Antigravity`)
-- **Objetivo:** Renombrar la rama y el título del Pull Request `#57` a nombres más claros y legibles para los revisores.
+- **Objetivo:** Renombrar la rama de trabajo y el Pull Request a nombres más claros y legibles para los revisores.
 - **Acciones realizadas:**
   - Renombrada la rama remota y local de `docs/sync-2026-12-03-t03-t10-e2e` a `docs/actualizacion-documentacion-y-validacion-mysql`.
-  - Actualizado el título del PR `#57` a `"Actualización de documentación, validación real con MySQL y registro de agentes"`, conservando `Closes #28`, `Closes #34` y `[T-16]`.
-  - Añadida esta Entrada #4, verificada la auditoría CI y publicada en la rama renombrada.
+  - Al renombrar la rama en GitHub, el PR `#57` quedó `CLOSED` automáticamente, por lo que se abrió el nuevo PR `#58` sobre `docs/actualizacion-documentacion-y-validacion-mysql` con el título `"Actualización de documentación, validación real con MySQL y registro de agentes"`, manteniendo `Closes #28`, `Closes #34` y `[T-16]`.
+  - Actualizada esta Entrada #4, verificada la auditoría CI y publicada en la rama renombrada.
 - **Verificaciones ejecutadas:**
   - `.venv\Scripts\python.exe scripts/ci_audit.py` (`5/5` `[PASS]`).
-  - `gh pr view 57 --json number,title,headRefName,state,url` confirmando el nuevo título y rama `head`.
+  - `gh pr view 58 --json number,title,headRefName,state,url` confirmando `state: "OPEN"` y rama `docs/actualizacion-documentacion-y-validacion-mysql`.
 - **Archivos creados/modificados:**
   - Actualizado: `agent-logs/registro-acciones.md` (Entrada #4).
 - **Estado del proyecto:** `19/22` `done`, `1` `in-progress` (`T-16` revisión pre-freeze), `2` `ready` (`T-18`, `T-19`).
-- **Próximos pasos / Bloqueos:** Revisión y merge del PR `#57` hacia `main`.
+- **Próximos pasos / Bloqueos:** Revisión y merge del PR `#58` hacia `main`.
