@@ -2,7 +2,7 @@
 tipo: moc
 proyecto: IA-project-data-automation
 fecha_creacion: 2026-12-02
-fecha_actualizacion: 2026-12-02
+fecha_actualizacion: 2026-12-03
 entrega_limite: 2026-12-08T23:59
 estado: activo
 tags:
@@ -19,7 +19,7 @@ aliases:
 
 > [!IMPORTANT] Fecha límite oficial de entrega
 > **Martes 8 de diciembre de 2026 a las 23:59** (`2026-12-08 23:59`).
-> Hoy es **miércoles 02/12/2026** ([[2026-12-02]]): consulta la hoja de ruta en [[Roadmap-Entrega-2026-12-08]] y el registro de decisión [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]].
+> Hoy es **jueves 03/12/2026** ([[2026-12-03]]): consulta la hoja de ruta en [[Roadmap-Entrega-2026-12-08]] y el registro de decisión [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]].
 
 ---
 
@@ -50,7 +50,7 @@ MySQL (9 tablas Olist)
 | **🏗️ Arquitectura** | [[MOC-Arquitectura]] | Índice técnico del pipeline, grano, modelo Olist, SQL, KPIs, Streamlit, CI/CD y seguridad |
 | **⚖️ Decisiones (ADR)** | [[MOC-Decisiones]] | Registro de decisiones de arquitectura (`ADR-001` a `ADR-005`) |
 | **📋 Tareas & Kanban** | [[MOC-Tareas-y-Kanban]] | Seguimiento de las 22 tareas (`T-01`..`T-22`) repartidas en 5 fases |
-| **📅 Dailies** | [[MOC-Dailies-y-Checkpoints]] | Checkpoints diarios del `01/12` al `08/12` (Hoy: [[2026-12-02]] · Entrega: [[2026-12-08]]) |
+| **📅 Dailies** | [[MOC-Dailies-y-Checkpoints]] | Checkpoints diarios del `01/12` al `08/12` (Hoy: [[2026-12-03]] · Entrega: [[2026-12-08]]) |
 
 ---
 
@@ -105,8 +105,8 @@ MySQL (9 tablas Olist)
 | Día | Fecha | Nota Diaria | Foco Principal |
 | :---: | :---: | :--- | :--- |
 | Día 1 | Mar `01/12` | [[2026-12-01]] | Plan de trabajo, grano/KPIs ([[T-01]]), estructura repo ([[T-02]]), carga MySQL ([[T-03]]) |
-| **Día 2 (HOY)** | **Mié `02/12`** | **[[2026-12-02]]** | Verificación MySQL ([[T-03]]), `config.py` ([[T-04]]), mocks ([[T-05]]), arranque SQL/Dashboard e implantación Obsidian |
-| Día 3 | Jue `03/12` | [[2026-12-03]] | Cierre SQL pedidos/clientes ([[T-06]]), avance productos/vendedores ([[T-07]]), base Dashboard y KPIs ([[T-12]], [[T-13]]) |
+| Día 2 | Mié `02/12` | [[2026-12-02]] | Verificación MySQL ([[T-03]]), `config.py` ([[T-04]]), mocks ([[T-05]]), arranque SQL/Dashboard e implantación Obsidian |
+| **Día 3 (HOY)** | **Jue `03/12`** | **[[2026-12-03]]** | Cierre SQL pedidos/clientes ([[T-06]]), avance productos/vendedores ([[T-07]]), base Dashboard y KPIs ([[T-12]], [[T-13]]) |
 | Día 4 | Vie `04/12` | [[2026-12-04]] | Cierre 4 SQL ([[T-07]]), arranque `src/olist_ETL.py` ([[T-08]]), cierre KPIs mock ([[T-13]]) |
 | Día 5 | Sáb `05/12` | [[2026-12-05]] | Cierre ETL + validación grano ([[T-08]], [[T-09]]), arranque auditoría SQL ([[T-10]]), `main.py` ([[T-11]]) y 4 Plotly ([[T-14]]) |
 | Día 6 | Dom `06/12` | [[2026-12-06]] | Cierre auditoría ([[T-10]]), `main.py` ([[T-11]]), Plotly real ([[T-14]]); arranque UX ([[T-15]]) y QA E2E ([[T-16]]) |

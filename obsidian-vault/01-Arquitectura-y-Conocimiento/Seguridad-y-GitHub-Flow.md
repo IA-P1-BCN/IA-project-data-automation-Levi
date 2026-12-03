@@ -4,7 +4,7 @@ type: governance
 area: arquitectura
 status: active
 created: "2026-12-02"
-updated: "2026-12-02"
+updated: "2026-12-03"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - seguridad
@@ -35,13 +35,14 @@ tags:
 - **Pull Requests con revisión cruzada:** prohibidos los commits directos a `main`. Cada PR requiere al menos **1 aprobación** de otro miembro del equipo y que pasen los **3 checks obligatorios de CI** (`lint-and-audit`, `unit-and-dashboard-tests`, `mysql8-e2e-grain-check`).
 - **Limpieza tras merge:** fusión limpia (squash o merge commit) y borrado de la rama temática.
 
-## 3. Automatización Kanban en GitHub (`.github/workflows/project-kanban.yml`)
+## 3. Automatización Kanban y Dailys en GitHub (`.github/workflows/project-kanban.yml` y `daily-automation.yml`)
 
-- El workflow `Add Issues and PRs to Kanban Project` utiliza `actions/add-to-project@v1.0.2` cuando `vars.PROJECT_URL` está configurada (p. ej. `https://github.com/orgs/IA-P1-BCN/projects/70`) junto al secret `ADD_TO_PROJECT_PAT`.
-- Reglas de entrada al tablero:
-  - **Issues (`opened`, `reopened`, `labeled`):** solo si llevan la etiqueta `kanban`.
-  - **Pull Requests (`opened`, `reopened`):** siempre (incluso sin etiquetas iniciales).
-- La configuración inicial de etiquetas, 22 issues (`T-01`..`T-22`) y vistas Kanban se automatiza mediante `scripts/setup_github_kanban.ps1` y se documenta en `.github/KANBAN_VIEWS.md`.
+- **`.github/workflows/project-kanban.yml` (`Kanban & Daily Event Automation`):** ejecuta `.github/scripts/kanban_automation.py` cuando `vars.PROJECT_URL` y `secrets.ADD_TO_PROJECT_PAT` están configurados:
+  - **`handle-kanban-event`:** responde a eventos de `issues`, `pull_request`, `pull_request_review` (`submitted`) y `create` (creación de ramas) para añadir y transicionar tarjetas en GitHub Projects v2 **sin requerir etiqueta `kanban`**.
+  - **`daily-activity`:** registra en el Daily correspondiente la apertura, marcado `ready_for_review` o cierre de PRs y el cierre de issues.
+- **`.github/workflows/daily-automation.yml` (`Daily Rollover & Obsidian Vault Sync`):** se ejecuta diariamente por `schedule` (`cron: "30 7 * * *"`), manualmente (`workflow_dispatch`) o en `push` a `main` (ignorando `obsidian-vault/**` y `[skip ci]`):
+  - Ejecuta `kanban_automation.py daily-rollover` y `export-state`, sincroniza `obsidian-vault/` con `scripts/sync_vault_kanban.py` y publica los cambios del vault con `[skip ci]`.
+- La configuración inicial de etiquetas, 22 issues (`T-01`..`T-22`) y vistas Kanban se automatiza mediante `scripts/setup_github_kanban.ps1` y se documenta en `.github/KANBAN_VIEWS.md` y `.github/CI_CD.md`.
 
 ## Notas relacionadas
 

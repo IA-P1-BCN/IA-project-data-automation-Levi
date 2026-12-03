@@ -21,10 +21,15 @@ Se ejecuta en cada `push` a `main`, al publicar etiquetas `v*` (por ejemplo `v1.
 1. **`verify-and-package`:** re-ejecuta toda la batería de evaluación (Ruff + Auditoría + `unittest` + E2E MySQL 8.0), genera un informe [`EVALUATION_REPORT.md`], empaqueta únicamente el código fuente limpio mediante `git archive` (sin `.env`, `output/` ni `.venv/`), calcula `SHA256SUMS.txt` y sube el artefacto `olist-delivery-bundle` (retención 30 días) en GitHub Actions.
 2. **`publish-release`:** cuando se publica un tag `v*`, crea automáticamente un **GitHub Release** adjuntando el `.tar.gz`, `SHA256SUMS.txt` y `EVALUATION_REPORT.md`.
 
-### 1.3 [`project-kanban.yml`](./workflows/project-kanban.yml) — `Add Issues and PRs to Kanban Project`
-Añade automáticamente nuevas tarjetas etiquetadas con `kanban` al tablero `https://github.com/orgs/IA-P1-BCN/projects/70` en cuanto configures en el repositorio:
-- Variable `PROJECT_URL` = `https://github.com/orgs/IA-P1-BCN/projects/70`
-- Secret `ADD_TO_PROJECT_PAT` = Personal Access Token con permiso `project` y `repo`.
+### 1.3 [`project-kanban.yml`](./workflows/project-kanban.yml) — `Kanban & Daily Event Automation`
+Se ejecuta ante eventos de `issues` (`opened`, `reopened`, `closed`, `assigned`, `unassigned`, `labeled`, `unlabeled`), `pull_request` (`opened`, `reopened`, `closed`, `ready_for_review`, `converted_to_draft`, `synchronize`), `pull_request_review` (`submitted`) y `create` (ramas, `ref_type == 'branch'`), **sin requerir la etiqueta `kanban`**:
+- Ejecuta [`.github/scripts/kanban_automation.py`](./scripts/kanban_automation.py) `handle-kanban-event` para añadir tarjetas y transicionarlas automáticamente en GitHub Projects v2 usando la variable `PROJECT_URL` (`https://github.com/orgs/IA-P1-BCN/projects/70`) y el secret `ADD_TO_PROJECT_PAT`.
+- Ejecuta [`.github/scripts/kanban_automation.py`](./scripts/kanban_automation.py) `daily-activity` cuando un PR pasa por `opened`/`ready_for_review`/`closed` o se cierra un issue (`closed`), registrando la actividad en el Daily correspondiente.
+
+### 1.4 [`daily-automation.yml`](./workflows/daily-automation.yml) — `Daily Rollover & Obsidian Vault Sync`
+Se ejecuta diariamente por `schedule` (`cron: "30 7 * * *"`, `07:30 UTC` / `08:30 Europe/Madrid` CET), manualmente vía `workflow_dispatch` (input opcional `today`) y en cada `push` a `main` (ignorando `obsidian-vault/**` y mensajes con `[skip ci]`):
+- Ejecuta `.github/scripts/kanban_automation.py daily-rollover` para actualizar los Dailies y Project v2 al día vigente (`Europe/Madrid`).
+- Exporta el estado del Project v2 (`kanban_automation.py export-state`), sincroniza el Segundo Cerebro mediante [`scripts/sync_vault_kanban.py`](../scripts/sync_vault_kanban.py) y realiza commit/push automático sobre `obsidian-vault/` con `[skip ci]` cuando hay cambios.
 
 ---
 

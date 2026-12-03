@@ -33,9 +33,9 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 
 | Estado Kanban | Tareas | Horas | Descripción de situación actual |
 | :--- | :--- | ---: | :--- |
-| **`done`** | [[T-01]], [[T-02]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-17]], [[T-20]], [[T-21]], [[T-22]] | 53,0 h | 17 tareas completadas y fusionadas en `main` |
-| **`in-progress`** | [[T-03]], [[T-16]] | 8,0 h | 2 tareas en desarrollo o verificación local activa |
-| **`ready`** | [[T-10]], [[T-18]], [[T-19]] | 5,0 h | 3 tareas con dependencias listas para ejecutar |
+| **`done`** | [[T-01]], [[T-02]], [[T-03]], [[T-04]], [[T-05]], [[T-06]], [[T-07]], [[T-08]], [[T-09]], [[T-10]], [[T-11]], [[T-12]], [[T-13]], [[T-14]], [[T-15]], [[T-17]], [[T-20]], [[T-21]], [[T-22]] | 60,0 h | 19 tareas completadas y verificadas en `main` |
+| **`in-progress`** | [[T-16]] | 4,0 h | 1 tarea con E2E real completado; pendiente revisión pre-freeze |
+| **`ready`** | [[T-18]], [[T-19]] | 2,0 h | 2 tareas listas para validación final y cierre (`2026-12-08`) |
 | **Total** | **22 tareas** | **66,0 h** | **60,0 h Core (`P0`+`P1`) + 6,0 h Extras (`P2`)** |
 
 ---
@@ -46,14 +46,14 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 | :--- | :--- | :--- | :---: | :--- | ---: | :--- | :--- | :---: |
 | [[T-01]] | Fase-1-Setup | Definición de grano (4 datasets), KPIs y contrato CSV | `P0` | Dev 2 | 3,0 h | `2026-12-01` → `2026-12-01` | Ninguna | `done` |
 | [[T-02]] | Fase-1-Setup | Setup repo, `.gitignore`, `.env.example` y `requirements.txt` | `P0` | Dev 1 | 2,0 h | `2026-12-01` → `2026-12-01` | Ninguna | `done` |
-| [[T-03]] | Fase-1-Setup | Instalación MySQL, BD `olist` y carga de 9 CSV de Kaggle | `P0` | Dev 1 | 4,0 h | `2026-12-01` → `2026-12-02` | [[T-02]] | `in-progress` |
+| [[T-03]] | Fase-1-Setup | Instalación MySQL, BD `olist` y carga de 9 CSV de Kaggle | `P0` | Dev 1 | 4,0 h | `2026-12-01` → `2026-12-02` | [[T-02]] | `done` |
 | [[T-04]] | Fase-1-Setup | Módulo `src/config.py` (`.env` + SQLAlchemy `Engine`) | `P0` | Dev 1 | 2,0 h | `2026-12-02` → `2026-12-02` | [[T-02]], [[T-03]] | `done` |
 | [[T-05]] | Fase-1-Setup | Reglas QA y generador temporal de CSV mock | `P1` | Dev 3 | 2,0 h | `2026-12-02` → `2026-12-02` | [[T-01]], [[T-02]] | `done` |
 | [[T-06]] | Fase-2-SQL-ETL | SQL `entregas_retrasos.sql` y `clientes_actividad.sql` | `P0` | Dev 2 | 4,0 h | `2026-12-02` → `2026-12-03` | [[T-01]], [[T-03]] | `done` |
 | [[T-07]] | Fase-2-SQL-ETL | SQL `catalogo_productos.sql` y `vendedores.sql` | `P0` | Dev 2 | 4,0 h | `2026-12-03` → `2026-12-04` | [[T-01]], [[T-03]] | `done` |
 | [[T-08]] | Fase-2-SQL-ETL | Motor ETL `src/olist_ETL.py` y escritura atómica | `P0` | Dev 3 | 5,0 h | `2026-12-04` → `2026-12-05` | [[T-04]], [[T-06]], [[T-07]] | `done` |
 | [[T-09]] | Fase-2-SQL-ETL | Validación automática de grano y cuadre financiero | `P0` | Dev 3 | 4,0 h | `2026-12-05` → `2026-12-05` | [[T-08]] | `done` |
-| [[T-10]] | Fase-2-SQL-ETL | Auditoría SQL independiente contra MySQL real | `P0` | Dev 2 | 3,0 h | `2026-12-05` → `2026-12-06` | [[T-06]], [[T-07]], [[T-09]] | `ready` |
+| [[T-10]] | Fase-2-SQL-ETL | Auditoría SQL independiente contra MySQL real | `P0` | Dev 2 | 3,0 h | `2026-12-05` → `2026-12-06` | [[T-06]], [[T-07]], [[T-09]] | `done` |
 | [[T-11]] | Fase-2-SQL-ETL | Script orquestador `main.py` con logs y códigos de salida | `P0` | Dev 1 | 3,0 h | `2026-12-05` → `2026-12-06` | [[T-08]], [[T-09]] | `done` |
 | [[T-12]] | Fase-3-Dashboard | Base `dashboard/app.py`: `@st.cache_data` y 4 filtros | `P0` | Dev 4 | 3,0 h | `2026-12-02` → `2026-12-03` | [[T-01]], [[T-05]] | `done` |
 | [[T-13]] | Fase-3-Dashboard | Fila superior de 5 KPIs con `st.metric` | `P0` | Dev 4 | 3,0 h | `2026-12-03` → `2026-12-04` | [[T-12]] | `done` |
@@ -64,7 +64,7 @@ Hub central de seguimiento de las **22 tareas** del proyecto **Olist Data Automa
 | [[T-18]] | Fase-4-QA-Entrega | Validación final cruzada 1:1 (MySQL vs CSV vs Dashboard) | `P1` | Dev 2 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-16]], [[T-17]] | `ready` |
 | [[T-19]] | Fase-4-QA-Entrega | Cierre PRs en `main`, checklist briefing y demo (23:59) | `P1` | Dev 1 | 1,0 h | `2026-12-08` → `2026-12-08` | [[T-17]], [[T-18]] | `ready` |
 | [[T-20]] | Fase-5-Extras | **Extra P2:** Tabla resumen ordenable y descargable CSV | `P2` | Dev 4 | 1,5 h | `2026-12-07` → `2026-12-08` | [[T-16]] | `done` |
-| [[T-21]] | Fase-5-Extras | **Extra P2:** Mapa coroplético de Brasil por estado (`UF`) | `P2` | Dev 4 | 2,5 h | `2026-12-07` → `2026-12-08` | [[T-16]] | `done` |
+| [[T-21]] | Fase-5-Extras | **Extra P2:** Mapa de Brasil por estado (`UF`) | `P2` | Dev 4 | 2,5 h | `2026-12-07` → `2026-12-08` | [[T-16]] | `done` |
 | [[T-22]] | Fase-5-Extras | **Extra P2:** Botón en dashboard para relanzar el ETL | `P2` | Dev 3 | 2,0 h | `2026-12-07` → `2026-12-08` | [[T-16]] | `done` |
 
 ---

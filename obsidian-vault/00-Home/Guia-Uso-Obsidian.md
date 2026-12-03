@@ -78,7 +78,7 @@ Todas las notas utilizan **Properties / Frontmatter YAML** al inicio para manten
 
 1. **Al empezar el día:** abre la nota diaria desde el icono de calendario (*Open today's daily note*) o desde [[MOC-Dailies-y-Checkpoints]]. Si creas una nota nueva, Obsidian aplicará automáticamente [[Plantilla-Daily]].
 2. **En el Daily Stand-up (10–15 min):** cada Dev (`Dev 1`..`Dev 4`) registra **Ayer / Hoy / Bloqueos** enlazando sus tareas (por ejemplo `[[T-08]]`, `[[T-14]]`).
-3. **Durante el desarrollo:** consulta [[MOC-Arquitectura]] y [[Grano-y-Trampa-del-Grano]] ante cualquier duda de diseño, y actualiza el campo `estado` (`ready`, `in-progress`, `in-review`, `done`) en la ficha de tarea correspondiente (`[[T-01]]`..`[[T-22]]`).
+3. **Durante el desarrollo:** consulta [[MOC-Arquitectura]] y [[Grano-y-Trampa-del-Grano]] ante cualquier duda de diseño, y actualiza el campo `estado` (`backlog`, `ready`, `in-progress`, `in-review`, `done`) en la ficha de tarea correspondiente (`[[T-01]]`..`[[T-22]]`).
 4. **Nueva documentación o decisión:** usa la paleta de comandos (`Ctrl+P` → *Templates: Insert template*) con [[Plantilla-Tarea]], [[Plantilla-ADR]] o [[Plantilla-Nota-Tecnica]].
 
 ---

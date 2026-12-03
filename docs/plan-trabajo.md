@@ -97,7 +97,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 
 #### Fase 5: Extras opcionales (`07/12 – 08/12`) — *Solo tras completar P0 y P1*
 - **T-20 (P2):** Tabla resumen interactiva ordenable y descargable en CSV (`st.dataframe` + `st.download_button`).
-- **T-21 (P2):** Mapa coroplético de Brasil con la facturación por estado (`UF`) en Plotly.
+- **T-21 (P2):** Mapa de Brasil por estado (`UF`, `px.scatter_geo`) con la facturación por estado en Plotly.
 - **T-22 (P2):** Botón en el dashboard para volver a ejecutar el ETL desde la interfaz con limpieza de `@st.cache_data` y feedback de estado.
 
 ### Trazabilidad contra el checklist de `docs/briefing.md`
@@ -146,7 +146,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 | T-18 | Fase 4 | Validación final de cifras (MySQL vs CSV vs Dashboard) y firma de auditoría de grano | P1 | Dev 2 | T-16, T-17 | 1 | 08/12 |
 | T-19 | Fase 4 | Cierre de PRs en `main`, verificación final del checklist de `docs/briefing.md` y ensayo de demo | P1 | Dev 1 | T-17, T-18 | 1 | 08/12 *(límite 23:59)* |
 | T-20 | Fase 5 | **Extra:** Tabla resumen ordenable y descargable en CSV (`st.dataframe` + `st.download_button`) | P2 | Dev 4 | T-16 | 1,5 | 07/12 – 08/12 |
-| T-21 | Fase 5 | **Extra:** Mapa coroplético de Brasil con facturación por estado (UF) | P2 | Dev 4 | T-16 | 2,5 | 07/12 – 08/12 |
+| T-21 | Fase 5 | **Extra:** Mapa de Brasil por estado (`UF`, `px.scatter_geo`) con facturación por estado | P2 | Dev 4 | T-16 | 2,5 | 07/12 – 08/12 |
 | T-22 | Fase 5 | **Extra:** Botón en dashboard para relanzar el ETL con limpieza de `@st.cache_data` | P2 | Dev 3 | T-16 | 2 | 07/12 – 08/12 |
 
 ### 3.2 Balance de horas por integrante
@@ -183,7 +183,7 @@ Un pedido en Olist (`orders`, `99.441` filas) puede tener múltiples artículos 
 
 ---
 
-## Anexo A — Propuesta Fase 1 (T-01): Grano, KPIs y Contrato de CSV *(Pendiente de revisión)*
+## Anexo A — Propuesta Fase 1 (T-01): Grano, KPIs y Contrato de CSV
 
 > Antes de escribir consultas SQL o código Python, esta sección fija el contrato de datos para evitar la **trampa del grano** y asegurar que ETL y Dashboard hablen exactamente el mismo esquema.
 
@@ -245,7 +245,7 @@ Todos los KPIs superiores del dashboard (`st.metric`) se calculan sobre el datas
 | :-: | :--- | :--- | :--- | :--- |
 | **1** | **Facturación total (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado)` de pedidos no `canceled`/`unavailable` *(el CSV completo sí cuadra al céntimo con `SUM(order_payments.payment_value)`)* | `R$ 16.008.872,12` *(ejemplo formato)* |
 | **2** | **Total de pedidos** | `entregas_retrasos.csv` | `COUNT(order_id)` *(sin filtros = `99.441`)* | Entero con separador de miles |
-| **3** | **Ticket medio / AOV (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado) / COUNT(order_id)` *(si `COUNT = 0`, `0,00`)* | `R$ XXX,XX` |
+| **3** | **Ticket medio / AOV (R$)** | `entregas_retrasos.csv` | `SUM(total_pagado) / COUNT(order_id)` sobre los mismos pedidos no `canceled`/`unavailable` *(si `COUNT = 0`, `0,00`)* | `R$ XXX,XX` |
 | **4** | **% de entregas con retraso** | `entregas_retrasos.csv` | `(COUNT(order_id WHERE es_retraso = 1) / COUNT(order_id WHERE order_status = 'delivered' AND order_delivered_customer_date IS NOT NULL AND order_estimated_delivery_date IS NOT NULL)) * 100` *(donde `es_retraso = 1` si `DATE(order_delivered_customer_date) > DATE(order_estimated_delivery_date)`)* | `XX,XX %` |
 | **5** | **Puntuación media de reseñas** *(5º KPI recomendado)* | `entregas_retrasos.csv` | `AVG(review_score_medio)` sobre filas con `review_score_medio IS NOT NULL` | `X,XX / 5,0` |
 
