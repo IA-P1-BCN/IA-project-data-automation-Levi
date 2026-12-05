@@ -309,3 +309,32 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueo local para ejecución en vivo:** arrancar `mysqld.exe` (`%LOCALAPPDATA%\olist-mysql\mysql-8.0.46-winx64`) antes de ejecutar `python main.py` en local y firmar `T-18`.
   - **Siguiente paso:** abrir Pull Request desde `feat/mejoras-dashboard-auditoria-y-seguimiento` hacia `main`, validar los 3 checks de CI (`mysql8-e2e-grain-check` incluido) y fusionar; posteriormente completar `T-18` y `T-19` antes del `2026-12-08 23:59`.
+
+---
+
+## 11. Entrada #10 — 2026-12-05 (Rediseño visual Dark Mode ejecutivo y mejora Plotly del Dashboard)
+
+- **Fecha/Hora:** `2026-12-05 23:45` (corte oficial del proyecto: `2026-12-05`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Refactorizar la interfaz Streamlit y las visualizaciones Plotly de `dashboard/app.py` a un diseño ejecutivo Dark Mode de producción, manteniendo intactas las fórmulas de negocio, la media ponderada, los filtros por grano y la lógica del ETL.
+- **Acciones realizadas:**
+  - Creación de `.streamlit/config.toml` con paleta Dark Mode (`#0B0F19` / `#111827` / `#3B82F6` / `#F1F5F9` / `#1F2937`), tipografía `Inter`, sección `[theme.sidebar]` y estilo oscuro para `st.dataframe`.
+  - Refactorización visual de `dashboard/app.py`:
+    - Inyección de CSS personalizado (`inject_executive_styles` con `st.html`) para tarjetas KPI (`border=True`, `height="stretch"`, `tabular-nums`), pestañas `st.tabs` con estado activo definido y barra lateral diferenciada; agrupación de subtítulos técnicos en `render_methodology_expander`.
+    - Plantilla común Plotly `apply_executive_plotly_layout` (`plotly_dark`, fondos transparentes `rgba(0,0,0,0)`, cuadrícula `#1F2937`, `theme=None`, `PLOTLY_CONFIG = {"displayModeBar": False, "responsive": True}`) y helpers `format_brl_compact`, `format_pct`, `format_city_title`, `format_category_label`.
+    - Mejoras por pestaña: dona con total y `%` de recurrencia en el centro e histograma con líneas `Media` y `Mediana` en Clientes; mapa `scatter_geo` en Dark Mode (`landcolor="#1E293B"`, `lakecolor="#0B0F19"`, `subunitcolor="#334155"`), etiquetas directas y ciudades en Title Case en Geografía; curvas `spline` y leyenda superior izquierda en Tiempo y Logística; categorías en Title Case sin `_` (`ticktext`), tooltip completo y línea de promedio de retraso en Vendedores; `_build_summary_column_config` con `st.column_config` (`R$ %,.2f`, `%,d`, `ProgressColumn`) en las 4 vistas de Tabla Resumen.
+  - Ampliación de `tests/test_pipeline.py` con 3 pruebas (`test_visual_formatting_helpers`, `test_executive_dark_mode_charts_and_annotations`, `test_summary_table_all_views_render_with_column_config`).
+  - Actualización de `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-05.md` y esta Entrada #10.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK` (`24` en `test_pipeline`, `9` en `test_ci_audit`, `13` en `test_kanban_automation`, `2` en `test_sync_vault_kanban`)
+  - Runtime Agent API de Streamlit `1.67.0` (`--server.enableAgentApi=true` en `127.0.0.1:8765` sobre `output/*.csv` reales): `LOAD_1`, `INTERACT_2` (`Top Vendedores`) e `INTERACT_3` (`filter_states=["SP"]` + `Resumen por Categoría`) todos en `status: ready` con `0` warnings y `0` excepciones en consola.
+- **Archivos creados/modificados:**
+  - Creado (`1`): `.streamlit/config.toml`.
+  - Modificados (`5`): `dashboard/app.py`, `tests/test_pipeline.py`, `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-05.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** rama `feat/rediseno-visual-dashboard-dark-mode` creada desde `main` (`285714c`), código y tests en verde (`48/48` tests).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno técnico en el dashboard (lee los 4 CSV reales en `output/`; MySQL local sigue detenido para re-ejecución en vivo de `python main.py`).
+  - **Siguiente paso:** revisar visualmente en el navegador (`streamlit run dashboard/app.py`), hacer `git push` y abrir Pull Request hacia `main` si el usuario lo confirma.

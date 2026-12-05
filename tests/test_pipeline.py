@@ -786,6 +786,105 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertEqual(rows_by_uf["RJ"][0], "Rio de Janeiro")
                 self.assertEqual(list(rows_by_uf["RJ"][1]), ["RJ", "1", "R$ 220,00", "100,00 %"])
 
+    def test_visual_formatting_helpers(self) -> None:
+        from dashboard.app import format_brl_compact, format_category_label, format_city_title, format_pct
+
+        self.assertEqual(format_city_title("sao paulo"), "Sao Paulo")
+        self.assertEqual(format_city_title("rio de janeiro"), "Rio de Janeiro")
+        self.assertEqual(format_category_label("bed_bath_table"), "Bed Bath Table")
+        self.assertEqual(format_category_label("health_beauty"), "Health Beauty")
+        self.assertEqual(format_brl_compact(5_880_000.0), "R$ 5,88 M")
+        self.assertEqual(format_brl_compact(420_500.0), "R$ 420,5 mil")
+        self.assertEqual(format_brl_compact(850.0), "R$ 850,00")
+        self.assertEqual(format_pct(6.773), "6,77 %")
+
+    def test_executive_dark_mode_charts_and_annotations(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        # Añadir vendedor con >= 5 pedidos para activar el scatter plot en AppTest
+        sellers = datasets["vendedores"].copy()
+        sellers.loc[sellers["seller_id"] == "sell-1", "num_pedidos"] = 6
+        datasets["vendedores"] = sellers
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                figures = [plotly_io.from_json(el.proto.spec) for el in at.get("plotly_chart")]
+                self.assertEqual(len(figures), 10)
+
+                titles = {}
+                for fig in figures:
+                    self.assertEqual(fig.layout.paper_bgcolor, "rgba(0,0,0,0)")
+                    self.assertEqual(fig.layout.plot_bgcolor, "rgba(0,0,0,0)")
+                    titles[fig.layout.title.text] = fig
+
+                # Mapa Dark Mode
+                geo = titles["Mapa de Brasil: facturación por estado (UF)"].layout.geo
+                self.assertEqual(geo.bgcolor, "rgba(0,0,0,0)")
+                self.assertEqual(geo.landcolor, "#1E293B")
+                self.assertEqual(geo.lakecolor, "#0B0F19")
+                self.assertEqual(geo.subunitcolor, "#334155")
+
+                # Histograma clientes con líneas Media y Mediana
+                hist_fig = titles["Distribución de gasto acumulado por cliente (hasta P99)"]
+                ann_texts = [ann.text for ann in hist_fig.layout.annotations]
+                self.assertTrue(any(t.startswith("Media:") for t in ann_texts))
+                self.assertTrue(any(t.startswith("Mediana:") for t in ann_texts))
+
+                # Ciudades en Title Case
+                city_fig = titles["Top 15 ciudades por facturación"]
+                self.assertIn("Sao Paulo (SP)", list(city_fig.data[0].y))
+                self.assertIn("Rio de Janeiro (RJ)", list(city_fig.data[0].y))
+
+                # Categorías con ticktext limpio sin guiones bajos
+                cat_fig = titles["Top 15 categorías por ingresos de producto"]
+                self.assertIn("Computers Accessories", list(cat_fig.layout.yaxis.ticktext))
+                self.assertIn("Bed Bath Table", list(cat_fig.layout.yaxis.ticktext))
+
+                # Tiempo y Logística: líneas spline y leyenda arriba a la izquierda
+                trend_fig = titles["Evolución mensual de facturación y volumen de pedidos"]
+                self.assertEqual(trend_fig.data[1].line.shape, "spline")
+                self.assertEqual(trend_fig.layout.legend.x, 0)
+                delay_fig = titles["Tendencia mensual de retrasos y tiempo medio de entrega"]
+                self.assertEqual(delay_fig.data[0].line.shape, "spline")
+                self.assertEqual(delay_fig.data[1].line.shape, "spline")
+
+                # Vendedores: tooltip con ID completo y línea promedio en scatter
+                sellers_fig = titles["Top 15 vendedores por ingresos de producto"]
+                self.assertEqual(sellers_fig.data[0].customdata[-1][0], "sell-1")
+                scatter_fig = titles["Desempeño de vendedores (>= 5 pedidos): volumen vs % de retraso"]
+                self.assertTrue(any("Promedio retraso:" in (ann.text or "") for ann in scatter_fig.layout.annotations))
+
+    def test_summary_table_all_views_render_with_column_config(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                for view_name in (
+                    "Resumen por Estado (UF)",
+                    "Resumen por Categoría",
+                    "Top Vendedores",
+                    "Detalle de Pedidos (muestra hasta 5.000 filas)",
+                ):
+                    at.selectbox(key="summary_view_selector").select(view_name)
+                    at.run()
+                    self.assertFalse(at.exception, f"Error en vista {view_name}: {at.exception}")
+                    self.assertEqual(len(at.dataframe), 1)
+                    self.assertEqual(len(at.get("download_button")), 1)
+
 
 class TestKaggleLoader(unittest.TestCase):
     """Verifica que el cargador cree columnas indexables e índices sobre las claves de JOIN."""
