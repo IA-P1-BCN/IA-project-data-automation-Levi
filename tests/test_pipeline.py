@@ -662,6 +662,130 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertFalse(at.exception)
                 self.assertGreaterEqual(len(at.warning), 1)
 
+    def test_weighted_mean_and_compute_order_kpis(self) -> None:
+        from dashboard.app import _weighted_mean, compute_order_kpis
+
+        # Ponderada distinta de la simple: (5*9 + 2*1) / 10 = 4.7 vs simple 3.5
+        self.assertAlmostEqual(_weighted_mean(pd.Series([5.0, 2.0]), pd.Series([9, 1])), 4.7)
+        # Ignora filas con review NaN o peso <= 0
+        self.assertAlmostEqual(
+            _weighted_mean(pd.Series([5.0, 1.0, np.nan]), pd.Series([3, 0, 10])),
+            5.0,
+        )
+        # Fallback a media simple si peso total <= 0 y existen reseñas no nulas
+        self.assertAlmostEqual(_weighted_mean(pd.Series([4.0, 2.0]), pd.Series([0, 0])), 3.0)
+        # Sin reseñas válidas devuelve 0.0
+        self.assertEqual(_weighted_mean(pd.Series([np.nan, np.nan]), pd.Series([0, 0])), 0.0)
+
+        datasets, _ = _build_synthetic_datasets()
+        orders = datasets["entregas_retrasos"].copy()
+        # Añadir pedido sin reseña (num_reviews == 0, review_score_medio == NaN)
+        no_review = orders.iloc[[0]].copy()
+        no_review["order_id"] = "ord-4"
+        no_review["num_reviews"] = 0
+        no_review["review_score_medio"] = np.nan
+        orders_with_null = pd.concat([orders, no_review], ignore_index=True)
+
+        # Ponderada: (4.5*2 + 3.0*1 + 2.0*1) / 4 = 3.5 (media simple sería 3.1667)
+        kpis = compute_order_kpis(orders_with_null)
+        self.assertAlmostEqual(float(kpis["review_score_medio"]), 3.5)
+
+        # Fallback a media simple si falta la columna num_reviews
+        kpis_no_col = compute_order_kpis(orders_with_null.drop(columns=["num_reviews"]))
+        self.assertAlmostEqual(float(kpis_no_col["review_score_medio"]), (4.5 + 3.0 + 2.0) / 3.0)
+
+    def test_weighted_review_score_in_state_and_category_summaries(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        orders = datasets["entregas_retrasos"].copy()
+        # SP: ord-1 (num_reviews=2, score=4.5) y ord-3 (num_reviews=1, score=2.0) -> simple 3.25, ponderada 11/3
+        # Añadimos otro pedido SP con num_reviews=0 y score NaN para validar manejo de nulos
+        no_review_sp = orders.iloc[[0]].copy()
+        no_review_sp["order_id"] = "ord-4"
+        no_review_sp["customer_state"] = "SP"
+        no_review_sp["num_reviews"] = 0
+        no_review_sp["review_score_medio"] = np.nan
+        datasets["entregas_retrasos"] = pd.concat([orders, no_review_sp], ignore_index=True)
+
+        # Añadimos segundo producto en computers_accessories con distinto peso para separar media simple vs ponderada
+        products = datasets["catalogo_productos"].copy()
+        extra_prod = products.iloc[[0]].copy()
+        extra_prod["product_id"] = "prod-4"
+        extra_prod["num_pedidos"] = 8
+        extra_prod["ingresos_productos"] = 400.0
+        extra_prod["review_score_medio"] = 5.0
+        # computers_accessories: (3.25*2 + 5.0*8) / 10 = 4.65 (simple sería 4.125)
+        datasets["catalogo_productos"] = pd.concat([products, extra_prod], ignore_index=True)
+
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                # KPI global ponderado: (4.5*2 + 3.0*1 + 2.0*1) / 4 = 3.50
+                self.assertEqual(at.metric[4].value, "3.50 / 5,0")
+
+                # Vista por defecto: "Resumen por Estado (UF)"
+                state_df = at.dataframe[0].value
+                sp_score = float(state_df.loc[state_df["customer_state"] == "SP", "resena_media"].iloc[0])
+                self.assertAlmostEqual(sp_score, (4.5 * 2 + 2.0 * 1) / 3.0)
+
+                # Gráfico "Top 15 categorías": color = review_score_medio ponderado por num_pedidos
+                cat_scores: dict[str, float] = {}
+                for element in at.get("plotly_chart"):
+                    figure = plotly_io.from_json(element.proto.spec)
+                    if "Top 15 categorías" in (figure.layout.title.text or ""):
+                        for trace in figure.data:
+                            cat_scores.update(zip(trace.y, _decode_plotly_array(trace.marker.color), strict=True))
+                self.assertAlmostEqual(float(cat_scores["computers_accessories"]), 4.65)
+
+                # Vista "Resumen por Categoría" en la tabla resumen
+                at.selectbox(key="summary_view_selector").select("Resumen por Categoría")
+                at.run()
+                self.assertFalse(at.exception)
+                cat_df = at.dataframe[0].value
+                comp_score = float(
+                    cat_df.loc[cat_df["categoria_en"] == "computers_accessories", "resena_media"].iloc[0]
+                )
+                self.assertAlmostEqual(comp_score, 4.65)
+
+    def test_geography_map_tooltip_formats_brl_and_preserves_hovertext(self) -> None:
+        datasets, _ = _build_synthetic_datasets()
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            output_dir = Path(tmp_dir)
+            export_datasets_atomically(datasets, output_dir)
+
+            with patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}):
+                st.cache_data.clear()
+                at = AppTest.from_file(str(PROJECT_ROOT / "dashboard" / "app.py"), default_timeout=30)
+                at.run()
+                self.assertFalse(at.exception)
+
+                scattergeo_traces = []
+                for element in at.get("plotly_chart"):
+                    figure = plotly_io.from_json(element.proto.spec)
+                    for trace in figure.data:
+                        if trace.type == "scattergeo":
+                            scattergeo_traces.append(trace)
+
+                self.assertEqual(len(scattergeo_traces), 1)
+                trace = scattergeo_traces[0]
+                self.assertIn("%{hovertext}", trace.hovertemplate)
+                self.assertIn("%{customdata[2]}", trace.hovertemplate)
+                self.assertIn("<extra></extra>", trace.hovertemplate)
+
+                rows_by_uf = {
+                    row[0]: (hover, row) for hover, row in zip(trace.hovertext, trace.customdata, strict=True)
+                }
+                self.assertEqual(rows_by_uf["SP"][0], "São Paulo")
+                self.assertEqual(list(rows_by_uf["SP"][1]), ["SP", "2", "R$ 170,00", "0,00 %"])
+                self.assertEqual(rows_by_uf["RJ"][0], "Rio de Janeiro")
+                self.assertEqual(list(rows_by_uf["RJ"][1]), ["RJ", "1", "R$ 220,00", "100,00 %"])
+
 
 class TestKaggleLoader(unittest.TestCase):
     """Verifica que el cargador cree columnas indexables e índices sobre las claves de JOIN."""

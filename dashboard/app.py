@@ -128,6 +128,36 @@ def with_billable_revenue(df_orders: pd.DataFrame) -> pd.DataFrame:
     return df_orders.assign(facturacion=df_orders["total_pagado"].fillna(0.0).where(_billable_mask(df_orders), 0.0))
 
 
+def _weighted_mean(values: pd.Series, weights: pd.Series) -> float:
+    """Calcula la media ponderada ignorando nulos o pesos <= 0, con respaldo a media simple."""
+    v_num = pd.to_numeric(values, errors="coerce").astype(float)
+    w_num = pd.to_numeric(weights, errors="coerce").astype(float)
+    valid = v_num.notna() & w_num.notna() & (w_num > 0)
+    if bool(valid.any()):
+        w = w_num.loc[valid]
+        total_weight = float(w.sum())
+        if total_weight > 0:
+            v = v_num.loc[valid]
+            return float((v * w).sum() / total_weight)
+    non_null = v_num.dropna()
+    return float(non_null.mean()) if not non_null.empty else 0.0
+
+
+def _group_weighted_mean(
+    df: pd.DataFrame,
+    group_col: str,
+    value_col: str,
+    weight_col: str,
+) -> dict[object, float]:
+    """Calcula `_weighted_mean` por grupo sobre `df`, con respaldo si falta `weight_col`."""
+    has_weight = weight_col in df.columns
+    grouped_means: dict[object, float] = {}
+    for key, group in df.groupby(group_col, sort=False):
+        weights = group[weight_col] if has_weight else pd.Series(1.0, index=group.index)
+        grouped_means[key] = _weighted_mean(group[value_col], weights)
+    return grouped_means
+
+
 def compute_order_kpis(df_orders: pd.DataFrame) -> dict[str, float | int]:
     """Calcula los 5 KPIs principales sobre el dataset de grano pedido."""
     total_pedidos = int(len(df_orders))
@@ -141,8 +171,11 @@ def compute_order_kpis(df_orders: pd.DataFrame) -> dict[str, float | int]:
     delayed_count = int((df_orders.loc[delivered_mask, "es_retraso"] == 1).sum()) if delivered_count > 0 else 0
     pct_retraso = (delayed_count / delivered_count * 100.0) if delivered_count > 0 else 0.0
 
-    reviews = df_orders["review_score_medio"].dropna()
-    review_score_medio = float(reviews.mean()) if not reviews.empty else 0.0
+    if "num_reviews" in df_orders.columns:
+        review_score_medio = _weighted_mean(df_orders["review_score_medio"], df_orders["num_reviews"])
+    else:
+        reviews = df_orders["review_score_medio"].dropna()
+        review_score_medio = float(reviews.mean()) if not reviews.empty else 0.0
 
     return {
         "facturacion_total": facturacion_total,
@@ -396,6 +429,10 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         map_df["lon"] = map_df["customer_state"].map(lambda uf: BRAZIL_UF_COORDS.get(uf, (uf, None, None))[2])
         map_df = map_df.dropna(subset=["lat", "lon"])
 
+        map_df["facturacion_brl"] = map_df["facturacion"].astype(float).map(format_brl)
+        map_df["pedidos_fmt"] = map_df["pedidos"].astype(int).map(format_int)
+        map_df["pct_retraso_fmt"] = map_df["pct_retraso"].astype(float).map(lambda v: f"{v:.2f} %".replace(".", ","))
+
         fig_map = px.scatter_geo(
             map_df,
             lat="lat",
@@ -403,17 +440,18 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             size="facturacion",
             color="facturacion",
             hover_name="estado_nombre",
-            hover_data={
-                "customer_state": True,
-                "pedidos": ":,",
-                "facturacion": ":,.2f",
-                "pct_retraso": ":.2f",
-                "lat": False,
-                "lon": False,
-            },
+            custom_data=["customer_state", "pedidos_fmt", "facturacion_brl", "pct_retraso_fmt"],
             color_continuous_scale="Blues",
             size_max=40,
             title="Mapa de Brasil: facturación por estado (UF)",
+        )
+        fig_map.update_traces(
+            hovertemplate=(
+                "<b>%{hovertext}</b> (%{customdata[0]})<br>"
+                "Pedidos: %{customdata[1]}<br>"
+                "Facturación: %{customdata[2]}<br>"
+                "% Retraso: %{customdata[3]}<extra></extra>"
+            )
         )
         fig_map.update_geos(
             scope="south america",
@@ -552,16 +590,13 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
         if df_products.empty:
             st.info("No hay productos para la selección de categorías actual.")
         else:
-            cat_summary = (
-                df_products.groupby("categoria_en", as_index=False)
-                .agg(
-                    ingresos_productos=("ingresos_productos", "sum"),
-                    unidades_vendidas=("unidades_vendidas", "sum"),
-                    review_score_medio=("review_score_medio", "mean"),
-                )
-                .sort_values("ingresos_productos", ascending=False)
-                .head(15)
+            cat_summary = df_products.groupby("categoria_en", as_index=False).agg(
+                ingresos_productos=("ingresos_productos", "sum"),
+                unidades_vendidas=("unidades_vendidas", "sum"),
             )
+            cat_reviews = _group_weighted_mean(df_products, "categoria_en", "review_score_medio", "num_pedidos")
+            cat_summary["review_score_medio"] = cat_summary["categoria_en"].map(cat_reviews).astype(float)
+            cat_summary = cat_summary.sort_values("ingresos_productos", ascending=False).head(15)
             fig_cat = px.bar(
                 cat_summary.sort_values("ingresos_productos", ascending=True),
                 x="ingresos_productos",
@@ -649,10 +684,11 @@ def render_summary_table_tab(
                 pedidos_facturables=("es_facturable", "sum"),
                 facturacion_total=("facturacion", "sum"),
                 retrasos=("es_retraso", "sum"),
-                resena_media=("review_score_medio", "mean"),
             )
             .sort_values("facturacion_total", ascending=False)
         )
+        state_reviews = _group_weighted_mean(orders_rev, "customer_state", "review_score_medio", "num_reviews")
+        summary_df["resena_media"] = summary_df["customer_state"].map(state_reviews).astype(float)
         summary_df.insert(
             4,
             "ticket_medio",
@@ -670,10 +706,11 @@ def render_summary_table_tab(
                 unidades_vendidas=("unidades_vendidas", "sum"),
                 ingresos_productos=("ingresos_productos", "sum"),
                 ingresos_flete=("ingresos_flete", "sum"),
-                resena_media=("review_score_medio", "mean"),
             )
             .sort_values("ingresos_productos", ascending=False)
         )
+        cat_reviews = _group_weighted_mean(df_products, "categoria_en", "review_score_medio", "num_pedidos")
+        summary_df["resena_media"] = summary_df["categoria_en"].map(cat_reviews).astype(float)
         file_name = "olist_resumen_categorias.csv"
     elif view_choice == "Top Vendedores":
         summary_df = df_sellers.sort_values("ingresos_productos", ascending=False).head(500).copy()
