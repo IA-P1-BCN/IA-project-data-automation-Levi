@@ -4,7 +4,7 @@ tipo: ui-architecture
 area: arquitectura
 estado: activo
 fecha_creacion: "2026-12-02"
-fecha_actualizacion: "2026-12-02"
+fecha_actualizacion: "2026-12-05"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - streamlit
@@ -41,28 +41,35 @@ En `render_sidebar_controls()` se renderizan 4 `st.multiselect` (vacío = todos 
 | `apply_product_filters` | `catalogo_productos.csv` (`product_id`) | `categoria_en` | Producto no tiene año único ni UF propia |
 | `apply_seller_filters` | `vendedores.csv` (`seller_id`) | `seller_state` | Filtra por el estado del vendedor, no del cliente |
 
+## Tema Dark Mode, jerarquía CSS y plantilla Plotly
+
+- **Tema nativo (`.streamlit/config.toml`):** configura la paleta Dark Mode (`backgroundColor = "#0B0F19"`, `secondaryBackgroundColor = "#111827"`, `primaryColor = "#3B82F6"`, `textColor = "#F1F5F9"`, `borderColor = "#1F2937"`), fuente `Inter`, bordes redondeados (`10px`) y colores dedicados para barra lateral (`[theme.sidebar]`) y tablas.
+- **CSS personalizado (`inject_executive_styles` vía `st.html`):** encapsula tarjetas KPI (`.st-key-kpi_row_primary`, `.st-key-kpi_row_clients`), aplica `font-variant-numeric: tabular-nums`, estiliza el estado activo de las pestañas (`st.tabs`) y diferencia la profundidad entre fondo y tarjetas.
+- **Notas metodológicas compactas (`render_methodology_expander`):** agrupa las notas de granularidad y alcance de filtros dentro de un `st.expander` discreto para despejar el panel principal.
+- **Plantilla común Plotly (`apply_executive_plotly_layout`):** aplica `template="plotly_dark"`, fondos transparentes (`rgba(0,0,0,0)`), cuadrícula sutil `#1F2937`, `hoverlabel` oscuro, `theme=None` y `PLOTLY_CONFIG = {"displayModeBar": False, "responsive": True}` en todos los `st.plotly_chart(..., alt=...)`.
+
 ## Panel KPI y los 4 ejes + pestañas Plotly
 
-Encabezado con 5 tarjetas `st.metric` (`render_kpi_row`, ver fórmulas en [[KPIs-y-Formulas]]) y 5 pestañas (`st.tabs`):
+Encabezado ejecutivo con 5 tarjetas `st.metric(..., border=True, height="stretch")` (`render_kpi_row`, ver fórmulas en [[KPIs-y-Formulas]]) y 5 pestañas (`st.tabs` con iconos Material Symbols):
 
-1. **`👥 Clientes` (`render_clients_tab`):**
+1. **`Clientes` (`render_clients_tab`):**
    - 3 métricas de segmento: `Clientes únicos`, `Tasa de recurrencia`, `Gasto medio acumulado`.
-   - Donut (`px.pie(..., hole=0.45)`) de `Compra única (1 pedido)` vs `Recurrente (>1 pedido)`.
-   - Histograma (`px.histogram`, `nbins=35`) de `gasto_total` recortado al percentil 99 (`quantile(0.99)`) para evitar distorsión por outliers extremos.
-2. **`🗺️ Geografía` (`render_geography_tab`):**
-   - Barra horizontal Top 15 estados UF por facturación coloreada por `% Retraso`.
-   - **Extra P2:** Mapa interactivo de Brasil (`px.scatter_geo`) 100% offline utilizando el diccionario embebido `BRAZIL_UF_COORDS` con las coordenadas de los 27 estados (sin depender de archivos GeoJSON externos).
-   - Barra horizontal Top 15 ciudades (`ciudad_uf`) por facturación.
-3. **`⏱️ Tiempo y Logística` (`render_time_tab`):**
-   - Gráfico combinado con doble eje Y (`make_subplots` con `secondary_y=True`): barras de `Facturación (R$)` + línea de `Total pedidos` por `mes_compra`.
-   - Segundo gráfico combinado de doble eje Y sobre pedidos entregados con fechas completas: `% Entregas con retraso` vs `Días entrega media`.
-4. **`🏪 Vendedores y Categorías` (`render_sellers_categories_tab`):**
-   - Top 15 categorías por `ingresos_productos` coloreadas por `review_score_medio`.
-   - Top 15 vendedores (`seller_id[:8] + (UF)`) por `ingresos_productos` coloreados por `pct_entregas_retraso`.
-   - Dispersión (`px.scatter`) de vendedores activos (`num_pedidos >= 5`): `num_pedidos` vs `pct_entregas_retraso`, tamaño por `ingresos_productos` y color por `review_score_medio`.
-5. **`📥 Tabla Resumen` (`render_summary_table_tab` — Extra P2):**
+   - Donut (`px.pie(..., hole=0.64)`) de `Compra única (1 pedido)` vs `Recurrente (>1 pedido)` con total y `%` de recurrencia en el centro del anillo y leyenda horizontal superior.
+   - Histograma (`px.histogram`, `nbins=35`) de `gasto_total` recortado al percentil 99 (`quantile(0.99)`) con líneas verticales punteadas (`add_vline`) para **Media** y **Mediana**.
+2. **`Geografía` (`render_geography_tab`):**
+   - Barra horizontal Top 15 estados UF por facturación coloreada por `% Retraso`, con etiquetas directas (`format_brl_compact`) al final de cada barra.
+   - **Extra P2:** Mapa interactivo de Brasil (`px.scatter_geo`) 100% offline sobre fondo oscuro (`geo.bgcolor="rgba(0,0,0,0)"`, `landcolor="#1E293B"`, `lakecolor="#0B0F19"`, `subunitcolor="#334155"`) utilizando `BRAZIL_UF_COORDS` y tooltip BRL (`format_brl`).
+   - Barra horizontal Top 15 ciudades (`ciudad_uf`) en Title Case (`format_city_title`) con etiquetas directas.
+3. **`Tiempo y Logística` (`render_time_tab`):**
+   - Gráfico combinado con doble eje Y (`make_subplots` con `secondary_y=True`): barras de `Facturación (R$)` + línea suavizada (`shape="spline"`) de `Total pedidos` por `mes_compra`, leyenda horizontal arriba a la izquierda.
+   - Segundo gráfico combinado de doble eje Y sobre pedidos entregados con fechas completas: líneas `spline` de `% Entregas con retraso` vs `Días entrega media`.
+4. **`Vendedores y Categorías` (`render_sellers_categories_tab`):**
+   - Top 15 categorías por `ingresos_productos` coloreadas por `review_score_medio`, mostrando etiquetas limpias sin `_` (`format_category_label` en Title Case) mediante `ticktext` y conservando `categoria_en` como valor de eje.
+   - Top 15 vendedores (`seller_id[:8] + (UF)`) por `ingresos_productos` coloreados por `pct_entregas_retraso`, con tooltip enriquecido (ID completo, ciudad, UF, facturación, pedidos, unidades y `%` retraso).
+   - Dispersión (`px.scatter`) de vendedores activos (`num_pedidos >= 5`): opacidad `0.72`, `size_max=34` y línea horizontal de referencia (`add_hline`) con el promedio de `%` de retraso.
+5. **`Tabla Resumen` (`render_summary_table_tab` — Extra P2):**
    - Selector `summary_view_selector` con 4 vistas: `Resumen por Estado (UF)`, `Resumen por Categoría`, `Top Vendedores` (top 500) y `Detalle de Pedidos (muestra hasta 5.000 filas)`.
-   - Tabla interactiva `st.dataframe(..., hide_index=True)` y descarga directa en CSV UTF-8 mediante `st.download_button`.
+   - Tabla interactiva `st.dataframe(..., column_config=_build_summary_column_config(...), hide_index=True)` con encabezados en español, formato `R$ %,.2f`, separadores de miles `%,d` y `ProgressColumn` en reseñas y `% Retraso`, más descarga directa en CSV UTF-8 (`st.download_button`).
 
 ## Automatización desde la interfaz (Extra P2)
 
