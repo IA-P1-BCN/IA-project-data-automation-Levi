@@ -6,6 +6,7 @@ import argparse
 import re
 import subprocess
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -33,11 +34,33 @@ REQUIRED_FILES = (
 SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
     ("GitHub OAuth token", re.compile("gh" + "o_[A-Za-z0-9_]{20,}")),
     ("GitHub PAT", re.compile("gh" + "p_[A-Za-z0-9_]{20,}")),
+    ("GitHub Fine-Grained PAT", re.compile("github_" + "pat_[A-Za-z0-9_]{20,}")),
     ("AWS Access Key", re.compile("AKI" + "A[0-9A-Z]{16}")),
     ("Private Key block", re.compile(r"-----BEGIN [A-Z ]*PRIVATE KEY-----")),
 )
 
-TEXT_SCAN_EXTENSIONS = {".py", ".sql", ".md", ".yml", ".yaml", ".toml", ".txt", ".example", ".ps1"}
+TEXT_SCAN_EXTENSIONS = {".py", ".sql", ".md", ".yml", ".yaml", ".toml", ".txt", ".example", ".ps1", ".json"}
+
+DB_PASSWORD_ASSIGNMENT_RE = re.compile(
+    r"(?<![A-Za-z0-9_])DB_PASSWORD\s*=\s*"
+    r"(?P<value>\$\{\{[^}]*\}\}|\$\{[^}]*\}|<[^>]*>|\"[^\"]*\"|'[^']*'|[^\s#;,}\]]+)"
+)
+DB_PASSWORD_ENV_VAR_RE = re.compile(r"\$[A-Za-z_][A-Za-z0-9_]*")
+KNOWN_DB_PASSWORD_PLACEHOLDERS = frozenset(
+    {
+        "tu_password_mysql",
+        "ci_olist_pass",
+        "ci_root_password",
+        "pwd",
+        "test",
+        "root",
+        "changeme",
+        "placeholder",
+        "example",
+        "your_password",
+        "your_password_here",
+    }
+)
 
 FORBIDDEN_VAULT_YAML_KEYS = {"title", "type", "status", "created", "updated", "date"}
 VALID_TASK_STATUSES = {"backlog", "ready", "in-progress", "in-review", "done"}
@@ -152,16 +175,75 @@ def audit_obsidian_vault(project_root: Path = PROJECT_ROOT) -> list[str]:
     return issues
 
 
-def _git_tracked_files() -> list[str]:
+def _git_tracked_files(project_root: Path = PROJECT_ROOT) -> list[str]:
     """Devuelve la lista de archivos actualmente rastreados por Git."""
     result = subprocess.run(
         ["git", "ls-files"],
-        cwd=PROJECT_ROOT,
+        cwd=project_root,
         capture_output=True,
         text=True,
         check=True,
     )
     return [line.strip() for line in result.stdout.splitlines() if line.strip()]
+
+
+def _is_ignored_db_password_value(raw_value: str) -> bool:
+    """Indica si el valor asignado a DB_PASSWORD es vacío o un placeholder conocido."""
+    value = raw_value.strip()
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in {"'", '"', "`"}:
+        value = value[1:-1].strip()
+    else:
+        value = value.strip("\"'`").strip()
+
+    if not value:
+        return True
+    if value.startswith("<") and value.endswith(">"):
+        return True
+    if value.startswith("${") and value.endswith("}"):
+        return True
+    if value.startswith("{{") and value.endswith("}}"):
+        return True
+    if DB_PASSWORD_ENV_VAR_RE.fullmatch(value):
+        return True
+    return value.lower() in KNOWN_DB_PASSWORD_PLACEHOLDERS
+
+
+def _has_real_db_password_assignment(content: str) -> bool:
+    """Detecta asignaciones reales de DB_PASSWORD ignorando comentarios, vacíos y placeholders."""
+    for line in content.splitlines():
+        stripped = line.lstrip()
+        if not stripped or stripped.startswith(("#", "//", "--")):
+            continue
+        for match in DB_PASSWORD_ASSIGNMENT_RE.finditer(line):
+            if not _is_ignored_db_password_value(match.group("value")):
+                return True
+    return False
+
+
+def scan_tracked_secrets(
+    project_root: Path = PROJECT_ROOT,
+    tracked_files: Iterable[str] | None = None,
+) -> list[str]:
+    """Escanea archivos rastreados en busca de secretos y asignaciones reales de DB_PASSWORD."""
+    files_to_scan = list(tracked_files) if tracked_files is not None else _git_tracked_files(project_root)
+    secret_hits: list[str] = []
+
+    for rel in files_to_scan:
+        file_path = project_root / rel
+        if not file_path.is_file():
+            continue
+        if file_path.suffix.lower() not in TEXT_SCAN_EXTENSIONS and file_path.name != ".env.example":
+            continue
+
+        content = file_path.read_text(encoding="utf-8", errors="ignore")
+        for label, pattern in SECRET_PATTERNS:
+            if pattern.search(content):
+                secret_hits.append(f"{rel} ({label})")
+
+        if file_path.name != ".env.example" and _has_real_db_password_assignment(content):
+            secret_hits.append(f"{rel} (DB_PASSWORD)")
+
+    return secret_hits
 
 
 def _strip_sql_comments(sql_text: str) -> str:
@@ -213,17 +295,7 @@ def run_audit() -> tuple[list[tuple[str, str, str]], list[str]]:
         checks.append(("Higiene Git (sin secretos/CSV)", "PASS", "0 archivos sensibles o output/ rastreados"))
 
     # 4. Escaneo básico de credenciales en archivos rastreados
-    secret_hits: list[str] = []
-    for rel in tracked:
-        file_path = PROJECT_ROOT / rel
-        if not file_path.is_file():
-            continue
-        if file_path.suffix.lower() not in TEXT_SCAN_EXTENSIONS and file_path.name != ".env.example":
-            continue
-        content = file_path.read_text(encoding="utf-8", errors="ignore")
-        for label, pattern in SECRET_PATTERNS:
-            if pattern.search(content):
-                secret_hits.append(f"{rel} ({label})")
+    secret_hits = scan_tracked_secrets(PROJECT_ROOT, tracked)
 
     if secret_hits:
         msg = f"Posibles secretos detectados: {', '.join(secret_hits)}"
