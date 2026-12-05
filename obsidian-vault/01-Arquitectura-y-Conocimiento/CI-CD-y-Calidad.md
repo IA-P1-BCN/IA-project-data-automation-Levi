@@ -4,7 +4,7 @@ tipo: quality
 area: arquitectura
 estado: activo
 fecha_creacion: "2026-12-02"
-fecha_actualizacion: "2026-12-03"
+fecha_actualizacion: "2026-12-05"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - ci-cd
@@ -36,7 +36,7 @@ Verifica **6 controles deterministas** (y opcionalmente escribe la tabla Markdow
 1. **Estructura obligatoria (`REQUIRED_FILES`):** comprueba la presencia de los 17 archivos esenciales del proyecto (`main.py`, `src/*`, `queries/*.sql`, `dashboard/*`, `README.md`, `.env.example`, `requirements.txt`, `.gitignore`, `docs/*`, `tests/test_pipeline.py`).
 2. **Reglas `.gitignore`:** verifica que `.env` y `output/` estén explícitamente excluidos.
 3. **Higiene Git (`git ls-files`):** falla si hay archivos rastreados como `.env`, `.env.*` (salvo `.env.example`), `output/`, `kaggle/`, `.venv/` o `dist/`.
-4. **Escaneo de credenciales (`SECRET_PATTERNS`):** busca patrones de tokens de GitHub (`gho_`, `ghp_`), claves AWS (`AKIA...`) y bloques de clave privada en archivos rastreados.
+4. **Escaneo de credenciales (`scan_tracked_secrets`):** invocado desde `run_audit()`, inspecciona archivos rastreados con extensión en `TEXT_SCAN_EXTENSIONS` (`.py`, `.sql`, `.md`, `.yml`, `.yaml`, `.toml`, `.txt`, `.example`, `.ps1`, `.json`) y `.env.example` en busca de `SECRET_PATTERNS` (tokens de GitHub `gho_`, `ghp_` y Fine-Grained PAT `github_pat_`, claves AWS `AKIA...` y bloques de clave privada). Además, mediante `_has_real_db_password_assignment` y `_is_ignored_db_password_value`, detecta asignaciones reales `DB_PASSWORD=` fuera de `.env.example`, ignorando líneas vacías o comentadas (`#`, `//`, `--`), referencias/plantillas (`<...>`, `${...}`, `{{...}}`, `$VAR`) y placeholders conocidos (`KNOWN_DB_PASSWORD_PLACEHOLDERS`).
 5. **Contratos SQL anti-trampa:** tras eliminar comentarios `--`, exige `WITH` en los 4 `.sql` y prohíbe cualquier referencia a `order_payments` en `catalogo_productos.sql` y `vendedores.sql`.
 6. **Segundo Cerebro Obsidian y reglas de agentes (`audit_obsidian_vault`):** exige `AGENTS.md`, `CLAUDE.md` y los 5 MOCs del vault; valida frontmatter YAML en español (`tipo` obligatorio y prohibición de claves inglesas `title`/`type`/`status`/`created`/`updated`/`date`); exige `0` wikilinks rotos y coherencia de `estado` en tareas `T-XX.md`, ADRs y dailies.
 

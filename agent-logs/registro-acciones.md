@@ -281,3 +281,31 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** esperar los checks de CI del PR de `chore/gitignore-obsidian-plugins` y fusionar en `main`.
+
+
+---
+
+## 10. Entrada #9 — 2026-12-05 (Resolución de deuda técnica, ampliación de auditoría de secretos y regresión QA)
+
+- **Fecha/Hora:** `2026-12-05 22:35` (corte oficial del proyecto: `2026-12-05`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Swarm de ejecución y QA (`coordinator`, `dashboard-dev`, `security-config-dev`, `qa-verifier`, `docs-integrator`, `monitor`)
+- **Objetivo:** Integrar desde `origin/main` (`e320b6c`) la deuda técnica menor pendiente del daily `2026-12-04` (media ponderada de `review_score_medio`, tooltip BRL en mapa, documentación `QUERIES_DIR` y ampliación de `scripts/ci_audit.py`), verificar la regresión E2E sobre los 4 CSV reales en `output/` y sincronizar `obsidian-vault/` y `agent-logs/registro-acciones.md`.
+- **Acciones realizadas:**
+  - **Dashboard (`dashboard-dev`, cherry-pick `dbaef16` → `9b5827a`):** añadidos `_weighted_mean` y `_group_weighted_mean` en `dashboard/app.py` para ponderar `review_score_medio` por `num_reviews` en `compute_order_kpis` y `Resumen por Estado (UF)` y por `num_pedidos` en `Top 15 categorías` y `Resumen por Categoría`; preformateados `facturacion_brl` (`format_brl`), `pedidos_fmt` (`format_int`) y `pct_retraso_fmt` en `render_geography_tab` (`px.scatter_geo`) con `custom_data` y `hovertemplate` conservando `hovertext`; añadidos 3 tests en `tests/test_pipeline.py` (`21` tests en verde).
+  - **Seguridad y Configuración (`security-config-dev`, cherry-pick `6a8f204` → `abf44ae`):** extraída `scan_tracked_secrets` en `scripts/ci_audit.py` ampliando `SECRET_PATTERNS` con `"GitHub Fine-Grained PAT"` (`github_pat_`), añadiendo `.json` a `TEXT_SCAN_EXTENSIONS` y detectando asignaciones reales `DB_PASSWORD=` fuera de `.env.example` (ignorando comentarios, vacíos, plantillas y `KNOWN_DB_PASSWORD_PLACEHOLDERS`); documentado `QUERIES_DIR=queries` en `.env.example`/`README.md` y la reseña ponderada en `README.md`; añadida la clase `TestSecretsAudit` (`4` tests) en `tests/test_ci_audit.py` (`9` tests en verde).
+  - **Integración, QA y Segundo Cerebro (`docs-integrator`, `qa-verifier`):** creada la rama `feat/mejoras-dashboard-auditoria-y-seguimiento` desde `origin/main @ e320b6c` (preservando PRs `#64`–`#66` y bloques `AUTO-ACTIVITY`), verificado estado de `daily-automation.yml` (últimos 5 runs `success`) y PRs (`#61`–`#66` `MERGED`, `0` abiertos), ejecutada regresión sobre los 4 CSV reales y `AppTest`, y actualizados `KPIs-y-Formulas.md`, `CI-CD-y-Calidad.md`, `MOC-Proyecto-Olist.md`, `Roadmap-Entrega-2026-12-08.md`, `MOC-Dailies-y-Checkpoints.md`, `2026-12-04.md`, `2026-12-05.md` y esta Entrada #9.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 45 tests in 3.894s`, `OK`
+  - Contraste sobre `output/*.csv` reales (`99.441` pedidos, `0` nulos/duplicados PK): `total_pagado` = `16.008.872,12 R$`; facturables (`98.207` pedidos) = `15.739.137,01 R$`; `AOV` = `R$ 160,26`; `% retraso` = `6.77 %` (`6.534 / 96.470`); reseña media ponderada por `num_reviews` (`SUM = 99.224` sobre `98.673` pedidos) = `4.086420` (`4.09 / 5,0`, frente a `4.086793` simple); `96.096` clientes (`2.888` recurrentes, `3.01 %`, `R$ 166,59` gasto medio); `32.951` productos y `3.095` vendedores (`13.591.643,70 R$` producto, `2.251.909,54 R$` flete, `112.650` unidades).
+  - `AppTest` sobre `dashboard/app.py`: mapa `scattergeo` (`27` UFs, `hovertext` y `customdata` BRL verificados), 4 vistas Tabla Resumen + descarga (`Resumen por Estado (UF)` SP `4.173950`, `Resumen por Categoría` `bed_bath_table` `3.914477`), filtros `(2018, SP, delivered, bed_bath_table)` (`R$ 3.328.290,18`, `23.335` pedidos, `4.25 / 5,0`), estado vacío `(2016, AC, approved)` (`0` excepciones, `3` `st.info`) y `btn_rerun_etl` con mock (`sidebar.success = ['ETL actualizado en 1.23 s.']`).
+  - **Estado de MySQL local (`127.0.0.1:3306`):** detenido (`Test-NetConnection` → `False`; prompt de permisos para `mysqld.exe` expirado), por lo que no se ejecutó `python main.py` en vivo en esta sesión.
+- **Archivos creados/modificados:**
+  - Código y config (integrados desde `#5` y `#6`): `dashboard/app.py`, `tests/test_pipeline.py`, `scripts/ci_audit.py`, `tests/test_ci_audit.py`, `.env.example`, `README.md`.
+  - Segundo Cerebro y logs: `obsidian-vault/01-Arquitectura-y-Conocimiento/{KPIs-y-Formulas,CI-CD-y-Calidad}.md`, `obsidian-vault/00-Home/{MOC-Proyecto-Olist,Roadmap-Entrega-2026-12-08}.md`, `obsidian-vault/04-Dailies/{MOC-Dailies-y-Checkpoints,2026-12-04,2026-12-05}.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** `20/22` `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19`, `2,0 h`, planificadas para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueo local para ejecución en vivo:** arrancar `mysqld.exe` (`%LOCALAPPDATA%\olist-mysql\mysql-8.0.46-winx64`) antes de ejecutar `python main.py` en local y firmar `T-18`.
+  - **Siguiente paso:** abrir Pull Request desde `feat/mejoras-dashboard-auditoria-y-seguimiento` hacia `main`, validar los 3 checks de CI (`mysql8-e2e-grain-check` incluido) y fusionar; posteriormente completar `T-18` y `T-19` antes del `2026-12-08 23:59`.

@@ -4,7 +4,7 @@ tipo: metrics
 area: arquitectura
 estado: activo
 fecha_creacion: "2026-12-02"
-fecha_actualizacion: "2026-12-02"
+fecha_actualizacion: "2026-12-05"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - kpis
@@ -31,7 +31,7 @@ En `dashboard/app.py`, se definen dos máscaras canónicas:
 | **2** | **Total de pedidos** | `entregas_retrasos.csv` | `len(df_orders)` (incluye todos los estados presentes tras el filtro activo; sin filtros = `99.441`) | Entero con `.` (`format_int`) |
 | **3** | **Ticket medio / AOV (`R$`)** | `entregas_retrasos.csv` | `facturacion_total / pedidos_facturables` (`0.0` si `pedidos_facturables == 0`) | `R$ XXX,XX` (`format_brl`) |
 | **4** | **% Entregas con retraso** | `entregas_retrasos.csv` | `(COUNT(es_retraso == 1 en _delivered_mask) / COUNT(_delivered_mask)) * 100` (`0.0` si denominador es `0`) | `XX,XX %` |
-| **5** | **Reseña media** | `entregas_retrasos.csv` | `AVG(review_score_medio)` sobre valores no nulos (`dropna()`; `0.0` si vacío) | `X,XX / 5,0` |
+| **5** | **Reseña media** | `entregas_retrasos.csv` | `_weighted_mean(review_score_medio, num_reviews)` ponderada por `num_reviews` (ignora nulos/`num_reviews <= 0`; respaldo a media simple si falta `num_reviews` o peso total `<= 0`; `0.0` si vacío) | `X,XX / 5,0` |
 
 > [!NOTE] Diferencia entre reconciliación ETL y Facturación KPI
 > En el ETL (`src/olist_ETL.py`), `entregas_retrasos.csv` contiene **todos** los pedidos (incluidos `canceled` y `unavailable`) para que `SUM(total_pagado)` cuadre al céntimo con `SELECT SUM(payment_value) FROM order_payments`. En el Dashboard (`dashboard/app.py`), `with_billable_revenue()` y `compute_order_kpis()` excluyen `canceled` y `unavailable` de la facturación y del ticket medio para reflejar ingresos comerciales reales, comportamiento verificado en `test_revenue_kpis_exclude_canceled_orders`.
@@ -66,6 +66,16 @@ Calculada en `render_clients_tab(df_clients)` sobre `clientes_actividad.csv`:
   - `ingresos_totales = SUM(price + freight_value)`
   - `precio_medio_item = ROUND(AVG(price), 2)`
   - `pct_entregas_retraso`: `100.0 * retrasados_entregados / NULLIF(entregados_con_fechas, 0)` sobre pedidos únicos `(seller_id, order_id)`.
+
+## Ponderación de `review_score_medio` y tooltip BRL en el mapa (`dashboard/app.py`)
+
+- **Helpers puros de ponderación:** `_weighted_mean(values, weights)` filtra filas con `values.notna()`, `weights.notna()` y `weights > 0` (con respaldo a media simple sobre no nulos si el peso total es `<= 0`, o `0.0` si no hay reseñas válidas), y `_group_weighted_mean(df, group_col, value_col, weight_col)` aplica dicha ponderación por grupo:
+  - **KPI global (`compute_order_kpis`):** pondera `review_score_medio` por `num_reviews` (`4.086420` → `4.09 / 5,0` sobre `SUM(num_reviews) = 99.224` y `98.673` pedidos con reseña válida en los CSV reales, frente a `4.086793` de media simple).
+  - **Resumen por Estado UF (`render_summary_table_tab`):** calcula `resena_media` por `customer_state` ponderando `review_score_medio` por `num_reviews`.
+  - **Categorías (`render_sellers_categories_tab` y `render_summary_table_tab`):** calculan `review_score_medio` / `resena_media` por `categoria_en` ponderando `review_score_medio` por `num_pedidos` (de `catalogo_productos.csv`).
+- **Tooltip BRL en el mapa de Brasil (`render_geography_tab`, `px.scatter_geo`):**
+  - Se preformatean en `map_df` las columnas `facturacion_brl` (`format_brl`), `pedidos_fmt` (`format_int`) y `pct_retraso_fmt` (`f"{v:.2f} %".replace(".", ",")`), manteniendo `size="facturacion"` y `color="facturacion"` numéricos y `hover_name="estado_nombre"`.
+  - Se pasan en `custom_data=["customer_state", "pedidos_fmt", "facturacion_brl", "pct_retraso_fmt"]` con `hovertemplate="<b>%{hovertext}</b> (%{customdata[0]})<br>Pedidos: %{customdata[1]}<br>Facturación: %{customdata[2]}<br>% Retraso: %{customdata[3]}<extra></extra>"`.
 
 ## Notas relacionadas
 
