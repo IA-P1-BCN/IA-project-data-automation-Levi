@@ -42,7 +42,7 @@ Los KPIs del panel superior (`st.metric`) se calculan dinámicamente sobre `entr
 | **Total de pedidos** | `COUNT(order_id)` |
 | **Ticket medio / AOV (`R$`)** | Facturación total / `COUNT(order_id)` de esos mismos pedidos facturables |
 | **% Entregas con retraso** | `(COUNT(es_retraso = 1) / COUNT(order_status = 'delivered' con fechas válidas)) * 100`, con `es_retraso = 1` si `DATE(entrega real) > DATE(entrega estimada)` |
-| **Reseña media (1–5)** | `AVG(review_score_medio)` sobre pedidos con reseña |
+| **Reseña media (1–5)** | Media ponderada de `review_score_medio` por `num_reviews` (`SUM(review_score_medio * num_reviews) / SUM(num_reviews)` sobre pedidos con reseña y `num_reviews > 0`, con respaldo a media simple si no hay conteo) |
 
 Métrica complementaria en el eje de clientes (`clientes_actividad.csv`): **Tasa de clientes recurrentes (%)** = `(COUNT(es_cliente_recurrente = 1) / COUNT(customer_unique_id)) * 100`, donde un cliente es recurrente si tiene más de 1 pedido no cancelado ni `unavailable`.
 
@@ -114,6 +114,7 @@ DB_USER=root
 DB_PASSWORD=tu_password_mysql
 DB_NAME=olist
 OUTPUT_DIR=output
+QUERIES_DIR=queries
 ```
 
 > 🔒 **Seguridad:** `.env` y `output/` están incluidos en `.gitignore` para evitar subir credenciales o artefactos generados a Git.

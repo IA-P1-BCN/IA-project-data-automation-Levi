@@ -3,7 +3,7 @@ tipo: roadmap
 proyecto: IA-project-data-automation
 fecha_inicio: 2026-12-01
 entrega_limite: 2026-12-08T23:59
-fecha_actualizacion: 2026-12-03
+fecha_actualizacion: 2026-12-05
 tags:
   - moc
   - entrega
@@ -17,7 +17,7 @@ aliases:
 
 > [!IMPORTANT] Ventana Oficial del Sprint (8 días)
 > - **Inicio:** Martes `01/12/2026`
-> - **Hoy:** Jueves `03/12/2026` ([[2026-12-03]])
+> - **Hoy:** Sábado `05/12/2026` ([[2026-12-05]])
 > - **Entrega límite oficial:** **Martes `08/12/2026` a las `23:59`** ([[2026-12-08]])
 > - **Justificación del ajuste:** Ver [[ADR-005-Ajuste-Calendario-Entrega-08-12-2026]] y [[MOC-Proyecto-Olist]].
 
@@ -111,9 +111,9 @@ gantt
 
 1. **Día 1 — Martes `01/12`** ([[2026-12-01]]): Plan de trabajo, definición del grano/KPIs/contrato CSV ([[T-01]]), estructura base del repo/`.gitignore`/`.env.example` ([[T-02]]) e inicio de carga en MySQL ([[T-03]]).
 2. **Día 2 — Miércoles `02/12`** ([[2026-12-02]]): BD `olist` verificada con `99.441` pedidos ([[T-03]]), `src/config.py` ([[T-04]]), CSVs mock de QA ([[T-05]]), arranque paralelo de SQL ([[T-06]]) y base del Dashboard ([[T-12]]), e implantación del Segundo Cerebro en Obsidian (`obsidian-vault/`).
-3. **Día 3 — Jueves `03/12` (HOY)** ([[2026-12-03]]): Cierre de `entregas_retrasos.sql` y `clientes_actividad.sql` ([[T-06]]), avance de `catalogo_productos.sql` y `vendedores.sql` ([[T-07]]), cierre de la base de `dashboard/app.py` ([[T-12]]) y arranque de tarjetas `st.metric` ([[T-13]]).
+3. **Día 3 — Jueves `03/12`** ([[2026-12-03]]): Cierre de `entregas_retrasos.sql` y `clientes_actividad.sql` ([[T-06]]), avance de `catalogo_productos.sql` y `vendedores.sql` ([[T-07]]), cierre de la base de `dashboard/app.py` ([[T-12]]) y arranque de tarjetas `st.metric` ([[T-13]]).
 4. **Día 4 — Viernes `04/12`** ([[2026-12-04]]): Cierre de las 4 consultas SQL revisadas en PR ([[T-07]]), arranque del motor ETL `src/olist_ETL.py` ([[T-08]]) y cierre de los 5 KPIs sobre mocks ([[T-13]]).
-5. **Día 5 — Sábado `05/12`** ([[2026-12-05]]): Cierre de `src/olist_ETL.py` con validación automática de grano y cuadre financiero ([[T-08]], [[T-09]]), arranque de auditoría SQL independiente ([[T-10]]), `main.py` ([[T-11]]) e integración de los 4 gráficos Plotly con CSV reales ([[T-14]]).
+5. **Día 5 — Sábado `05/12` (HOY)** ([[2026-12-05]]): Cierre de `src/olist_ETL.py` con validación automática de grano y cuadre financiero ([[T-08]], [[T-09]]), arranque de auditoría SQL independiente ([[T-10]]), `main.py` ([[T-11]]) e integración de los 4 gráficos Plotly con CSV reales ([[T-14]]).
 6. **Día 6 — Domingo `06/12`** ([[2026-12-06]]): Cierre de auditoría SQL ([[T-10]]), `main.py` ([[T-11]]) y los 4 gráficos Plotly reales ([[T-14]]); arranque de pulido UX/UI + `dashboard/README.md` ([[T-15]]) y pruebas QA E2E/seguridad ([[T-16]]).
 7. **Día 7 — Lunes `07/12`** ([[2026-12-07]]): Cierre de UX/dashboard ([[T-15]]) y QA E2E/seguridad en verde ([[T-16]]), `README.md` integral ([[T-17]]), decisión Go/No-Go y arranque de extras P2 ([[T-20]], [[T-21]], [[T-22]]).
 8. **Día 8 — Martes `08/12` — ENTREGA LÍMITE `23:59`** ([[2026-12-08]]): Cierre de extras P2 aprobados antes del freeze, validación cruzada 1:1 MySQL vs CSV vs Dashboard ([[T-18]]), cierre de todos los PRs en `main`, verificación al 100% del briefing, ensayo de demo (5 min) y entrega oficial antes de las **23:59** ([[T-19]]).
