@@ -366,3 +366,27 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno técnico en el dashboard.
   - **Siguiente paso:** subir los cambios a `origin/feat/rediseno-visual-dashboard-dark-mode` (actualizando PR `#69`) y verificar en vivo en `http://localhost:8502`.
+
+---
+
+## 13. Entrada #12 — 2026-12-06 (Limpieza de ramas fusionadas y migración de cambios responsive a rama limpia)
+
+- **Fecha/Hora:** `2026-12-06 01:41` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Realizar limpieza de ramas ya fusionadas, sincronizar `main` local con `origin/main` (`a0dc388`, PRs `#69` y `#70`), migrar el commit responsive sin fusionar (`8c902ad`) desde `feat/rediseno-visual-dashboard-dark-mode` a una rama limpia creada desde `main`, abrir su Pull Request y eliminar la rama antigua en local y `origin`.
+- **Acciones realizadas:**
+  - Auditoría de ramas locales y remotas en GitHub: confirmadas `0` ramas adicionales ya fusionadas pendientes de borrar (`delete_branch_on_merge: true` eliminó automáticamente las de PRs anteriores) y detectado `8c902ad` sin fusionar sobre `feat/rediseno-visual-dashboard-dark-mode` tras fusionarse el PR `#69` solo con `7e543d0`.
+  - Sincronización `git fetch --prune origin` y avance rápido (`--ff-only`) de `main` local hasta `a0dc388` (incorporando PRs `#69` y `#70`).
+  - Creación de la rama `feat/dashboard-responsive-st-grid` desde `main` (`a0dc388`) y migración mediante `git cherry-pick 8c902ad` (`13ae314`), resolviendo automáticamente `obsidian-vault/04-Dailies/2026-12-06.md` preservando `- hoy` y el bloque `<!-- AUTO-ACTIVITY:START -->...<!-- AUTO-ACTIVITY:END -->`.
+  - Actualización de `obsidian-vault/04-Dailies/2026-12-06.md` y registro de esta Entrada #12 en `agent-logs/registro-acciones.md`, dejando lista la publicación de la rama, la apertura del PR hacia `main` y la eliminación de `feat/rediseno-visual-dashboard-dark-mode` en local y `origin`.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`: `55` notas YAML unificadas, `0` wikilinks rotos, `0` secretos)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK`
+- **Archivos creados/modificados:**
+  - Modificados (`2` en este commit de cierre): `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md` (adicionales al cherry-pick `13ae314` desde `8c902ad`).
+- **Estado del proyecto:** `main` sincronizada en `a0dc388`, rama limpia `feat/dashboard-responsive-st-grid` lista para PR hacia `main`, `20/22` tareas `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19` para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** revisar/fusionar el nuevo PR de `feat/dashboard-responsive-st-grid` en `main` tras los checks de CI y completar `T-18` y `T-19` antes del `2026-12-08 23:59`.
