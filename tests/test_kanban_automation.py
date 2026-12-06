@@ -207,6 +207,18 @@ class TestPureHelpers(unittest.TestCase):
         self.assertEqual(ka.extract_branch_issue_numbers("feat/issue-42-fix"), [42])
         self.assertEqual(ka.extract_branch_issue_numbers("fix/issue_7"), [7])
 
+    def test_pr_task_ids_ignore_body_mentions(self) -> None:
+        nums, tasks = ka.extract_pr_references(
+            head_ref="fix/t-06_ajuste-sql",
+            title="fix: ajustar consulta de entregas",
+            body="Contexto: no afecta a T-18 ni T-19.\nCloses #31",
+        )
+        self.assertEqual(tasks, ["T-06"])
+        self.assertEqual(nums, [31])
+
+        _, tasks_title = ka.extract_pr_references(head_ref="fix/varios", title="[T-12] Filtros", body="Ver T-13")
+        self.assertEqual(tasks_title, ["T-12"])
+
     def test_daily_formatting_and_activity_idempotency(self) -> None:
         day = date(2026, 12, 3)
         self.assertEqual(ka.format_daily_title(day), "[Daily] 2026-12-03 — Día 3/8")

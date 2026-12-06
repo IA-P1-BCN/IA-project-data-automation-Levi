@@ -470,3 +470,27 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** revisar y fusionar el PR de `fix/auditoria-encoding-vault-kpis`; ejecutar `T-18` y `T-19` el `2026-12-08`.
+
+---
+
+## 16. Entrada #15 — 2026-12-06 (Regresión Kanban tras el PR #77 y vinculación de tareas solo por rama y título)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Diagnosticar el fallo de CI del PR `#78` (sincronización del vault) y corregir su causa en la rama `fix/kanban-solo-rama-y-titulo`.
+- **Diagnóstico:**
+  - Los checks `Lint & Audit` y `Unit Tests` del PR `#78` fallaban por la regla de `ci_audit.py` añadida en `#77`: `T-18` estaba en `done` con `4` criterios sin marcar (y `T-19` en `in-review`).
+  - Causa: `extract_pr_references` en `.github/scripts/kanban_automation.py` buscaba `T-XX` también en la descripción del PR. La descripción de `#77` citaba `T-18`/`T-19` como contexto y, al fusionarse, la automatización cerró las issues `#40` y `#23` y las movió a `Done`.
+- **Acciones realizadas:**
+  - Issues `#40` y `#23` reabiertas de nuevo (columna `Ready` en el Project) y PR `#78` cerrado sin fusionar.
+  - `extract_pr_references` vincula tareas solo por rama y título; los cierres `Closes #N` del cuerpo se mantienen. Nuevo test `test_pr_task_ids_ignore_body_mentions`.
+  - El título, la rama y la descripción del PR de esta corrección no mencionan identificadores de tarea.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → `All checks passed!`
+  - `.venv\Scripts\ruff.exe format --check .` → `79 files already formatted`
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → `6/6` `[PASS]`
+  - `.venv\Scripts\python.exe -m unittest discover -s tests` → `Ran 50 tests`, `OK`
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19` para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR de `fix/kanban-solo-rama-y-titulo`; comprobar que la siguiente sincronización del vault mantiene `ready` en ambas tareas.

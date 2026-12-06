@@ -218,7 +218,7 @@ def extract_pr_references(
     body: str = "",
     closing_issues: list[int] | None = None,
 ) -> tuple[list[int], list[str]]:
-    """Extrae (issue_numbers, task_ids) de un Pull Request."""
+    """Extrae (issue_numbers, task_ids) de un Pull Request (tareas solo desde rama y título)."""
     issue_nums: list[int] = []
     seen_nums: set[int] = set()
     for num in [
@@ -230,7 +230,9 @@ def extract_pr_references(
             seen_nums.add(num)
             issue_nums.append(num)
 
-    task_ids = extract_task_ids(f"{head_ref}\n{title}\n{body}")
+    # Las tareas se vinculan solo por rama y título: la descripción suele citar otras tareas como
+    # contexto y, al fusionar, las cerraría por error. Para cerrar issues, `Closes #N` en el cuerpo.
+    task_ids = extract_task_ids(f"{head_ref}\n{title}")
     return issue_nums, task_ids
 
 
