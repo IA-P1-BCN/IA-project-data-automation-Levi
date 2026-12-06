@@ -7,7 +7,6 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.468.0/dist/umd/lucide.min.js"></script>
   <style>
     :root {
@@ -81,7 +80,7 @@
       opacity: 0.55;
     }
 
-    /* Deck & slides (no display:none so Chart.js always measures valid canvas sizes) */
+    /* Deck & slides (sin display:none para que los gráficos SVG midan siempre su contenedor) */
     .deck {
       position: relative;
       width: 100vw;
@@ -527,10 +526,10 @@
       padding: 14px 18px;
       font-family: var(--font-mono);
       font-size: clamp(0.71rem, 0.86vw, 0.82rem);
-      line-height: 1.5;
+      line-height: 1.42;
       color: #E2E8F0;
       overflow-x: auto;
-      max-height: clamp(240px, 41vh, 360px);
+      max-height: clamp(240px, 47vh, 410px);
       overflow-y: auto;
       user-select: text;
     }
@@ -588,6 +587,35 @@
       width: 100%;
       height: clamp(240px, 40vh, 330px);
     }
+
+    .svg-chart {
+      position: relative;
+      width: 100%;
+      height: 100%;
+    }
+
+    .svg-chart svg { display: block; overflow: visible; }
+
+    .chart-tip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.12s ease;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid rgba(148, 163, 184, 0.3);
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 0.74rem;
+      line-height: 1.45;
+      color: #E2E8F0;
+      white-space: nowrap;
+      z-index: 5;
+    }
+
+    .no-icons .icon-box,
+    .no-icons i[data-lucide] { display: none !important; }
 
     .chart-fallback {
       display: none;
@@ -951,7 +979,7 @@
                 <div class="icon-box icon-green"><i data-lucide="banknote" style="width:18px;height:18px;"></i></div>
                 <div>
                   <div class="hero-pill-val tabular">R$ 15,74M</div>
-                  <div class="hero-pill-lbl">Facturación neta facturable</div>
+                  <div class="hero-pill-lbl">Facturación neta (sin cancelados)</div>
                 </div>
               </div>
               <div class="hero-pill">
@@ -964,7 +992,7 @@
               <div class="hero-pill">
                 <div class="icon-box icon-purple"><i data-lucide="check-circle-2" style="width:18px;height:18px;"></i></div>
                 <div>
-                  <div class="hero-pill-val tabular">48 Tests</div>
+                  <div class="hero-pill-val tabular">50 Tests</div>
                   <div class="hero-pill-lbl">Suite QA + E2E MySQL 8.0</div>
                 </div>
               </div>
@@ -979,23 +1007,23 @@
             <div class="hero-step">
               <div class="icon-box icon-blue"><i data-lucide="database" style="width:17px;height:17px;"></i></div>
               <div>
-                <div style="font-weight:600;font-size:0.88rem;">MySQL 8.0 (`olist`)</div>
-                <div style="font-size:0.74rem;color:var(--text-muted);">9 tablas relacionales · +1,45M filas</div>
+                <div style="font-weight:600;font-size:0.88rem;">MySQL 8.0 (<span class="mono">olist</span>)</div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">9 tablas relacionales · +1,55M filas</div>
               </div>
             </div>
             <div class="hero-step-arrow">▼</div>
             <div class="hero-step">
               <div class="icon-box icon-cyan"><i data-lucide="file-code-2" style="width:17px;height:17px;"></i></div>
               <div>
-                <div style="font-weight:600;font-size:0.88rem;">4 CTEs SQL + `python main.py`</div>
-                <div style="font-size:0.74rem;color:var(--text-muted);">Validación de grano · escritura atómica `.tmp`</div>
+                <div style="font-weight:600;font-size:0.88rem;">4 CTEs SQL + <span class="mono">python main.py</span></div>
+                <div style="font-size:0.74rem;color:var(--text-muted);">Validación de grano · escritura atómica <span class="mono">.tmp</span></div>
               </div>
             </div>
             <div class="hero-step-arrow">▼</div>
             <div class="hero-step">
               <div class="icon-box icon-amber"><i data-lucide="file-spreadsheet" style="width:17px;height:17px;"></i></div>
               <div>
-                <div style="font-weight:600;font-size:0.88rem;">4 Datasets CSV en `output/`</div>
+                <div style="font-weight:600;font-size:0.88rem;">4 Datasets CSV en <span class="mono">output/</span></div>
                 <div style="font-size:0.74rem;color:var(--text-muted);">0 duplicados PK · tolerancia ≤ 0,01 R$</div>
               </div>
             </div>
@@ -1033,7 +1061,7 @@
             <div>
               <div style="font-weight:700;font-size:0.96rem;">¿Por qué no basta con exportar tablas desde SQL?</div>
               <div style="font-size:0.84rem;color:var(--text-muted);">
-                Olist supera <strong>1,45 millones de registros</strong> repartidos en 9 tablas con relaciones <strong>1:N</strong> múltiples (artículos, pagos, reseñas y geolocalización). Un cruce directo multiplica importes (~<strong>+26% de error silencioso</strong>) y exige limpieza repetitiva cada vez que cambian los datos.
+                Olist supera <strong>1,55 millones de registros</strong> repartidos en 9 tablas con relaciones <strong>1:N</strong> múltiples (artículos, pagos, reseñas y geolocalización). Un cruce directo multiplica importes (~<strong>+26% de error silencioso</strong>) y exige limpieza repetitiva cada vez que cambian los datos.
               </div>
             </div>
           </div>
@@ -1059,7 +1087,7 @@
           <div class="card card-accent-purple">
             <div class="icon-box icon-purple" style="margin-bottom:10px;"><i data-lucide="git-branch" style="width:18px;height:18px;"></i></div>
             <h3 style="font-size:0.98rem;margin-bottom:6px;">4. Calidad &amp; Gobernanza</h3>
-            <p style="font-size:0.82rem;color:var(--text-muted);">CI/CD con MySQL 8.0 real, linter Ruff, auditoría de secretos, 48 tests automatizados, GitHub Flow estricto y Segundo Cerebro en Obsidian.</p>
+            <p style="font-size:0.82rem;color:var(--text-muted);">CI/CD con MySQL 8.0 real, linter Ruff, auditoría de secretos, 50 tests automatizados, GitHub Flow estricto y Segundo Cerebro en Obsidian.</p>
           </div>
         </div>
       </div>
@@ -1072,7 +1100,7 @@
         <div class="slide-header" data-animate data-delay="1">
           <div>
             <div class="eyebrow"><i data-lucide="database" style="width:14px;height:14px;"></i> Fuente de Datos</div>
-            <h2 class="slide-title">Dataset Olist en MySQL: 9 Tablas y +1,45M Registros</h2>
+            <h2 class="slide-title">Dataset Olist en MySQL: 9 Tablas y +1,55M Registros</h2>
           </div>
           <span class="header-pill"><i data-lucide="hard-drive" style="width:14px;height:14px;"></i> Carga reproducible · 13 índices</span>
         </div>
@@ -1145,7 +1173,7 @@
                 El cargador <span class="mono">scripts/load_olist_mysql.py</span> importa los 9 CSVs de Kaggle en bloques (<span class="mono">chunksize=10.000</span>):
               </p>
               <ul style="font-size:0.78rem;color:#CBD5E1;padding-left:16px;display:flex;flex-direction:column;gap:4px;">
-                <li>Codificación <span class="mono">utf8mb4_unicode_ci</span></li>
+                <li>Juego de caracteres <span class="mono">utf8mb4</span></li>
                 <li>Claves e IDs en <span class="mono">VARCHAR(64)</span></li>
                 <li><strong>13 índices</strong> (<span class="mono">idx_*</span>) sobre FKs y fechas</li>
                 <li>Verificación automática <span class="mono">orders = 99.441</span></li>
@@ -1228,8 +1256,7 @@
               <span class="badge badge-blue tabular">Real: R$ 16.008.872,12</span>
             </div>
             <div class="chart-box-tall">
-              <canvas id="chartGrainTrap"></canvas>
-              <div class="chart-fallback">Chart.js requiere conexión para cargar CDN; datos: Real R$ 16,01M vs Inflado ~R$ 20,17M (+26%).</div>
+              <div class="svg-chart" id="chartGrainTrap" aria-label="Total pagado: control MySQL R$ 16,01M frente a R$ 20,17M con JOIN directo (+26%)"></div>
             </div>
           </div>
         </div>
@@ -1284,7 +1311,7 @@
           <table class="clean-table">
             <thead>
               <tr>
-                <th>CSV en `output/`</th>
+                <th>CSV en <span class="mono">output/</span></th>
                 <th>Grano (1 fila = …)</th>
                 <th>Clave Primaria (PK)</th>
                 <th class="num">Filas Reales</th>
@@ -1333,7 +1360,7 @@
 
     <!-- SLIDE 6: CÓDIGO REAL BAJO EL CAPÓ (TABS INTERACTIVAS) -->
     <section class="slide" id="slide-6" data-title="Código SQL, ETL y CLI"
-      data-notes="Veamos cómo luce la implementación real: CTEs independientes en entregas_retrasos.sql con comparación por fecha de calendario para retrasos, validación contractual con rollback en olist_ETL.py, y la salida real de python main.py en ~31 segundos.">
+      data-notes="Veamos cómo luce la implementación real: CTEs independientes en entregas_retrasos.sql con comparación por fecha de calendario para retrasos, validación contractual con rollback en olist_ETL.py, y la salida real de python main.py: 4 datasets con 0 duplicados y diferencia 0,0000 frente a MySQL en 30,93 segundos.">
       <div class="slide-inner">
         <div class="slide-header" data-animate data-delay="1">
           <div>
@@ -1350,37 +1377,30 @@
         <div class="ide-shell" data-animate data-delay="2">
           <div class="ide-bar">
             <div class="ide-dots"><span></span><span></span><span></span></div>
-            <span class="mono" id="ideFileLabel" style="font-size:0.75rem;color:var(--text-muted);">queries/entregas_retrasos.sql — Grano: 1 fila = 1 pedido (order_id)</span>
+            <span class="mono" id="ideFileLabel" style="font-size:0.75rem;color:var(--text-muted);">queries/entregas_retrasos.sql (extracto) — Grano: 1 fila = 1 pedido (order_id)</span>
             <span class="badge badge-green">Verificado en MySQL 8.0</span>
           </div>
 
           <div class="code-pane active" id="tab-sql">
-<pre class="ide-pre"><span class="tok-cm">-- Pre-agregación por order_id en CTEs independientes antes del JOIN final</span>
+<pre class="ide-pre"><span class="tok-cm">-- Extracto: cada tabla 1:N se pre-agrega por order_id ANTES del JOIN final</span>
 <span class="tok-kw">WITH</span> pagos_por_pedido <span class="tok-kw">AS</span> (
     <span class="tok-kw">SELECT</span> order_id, <span class="tok-fn">COUNT</span>(*) <span class="tok-kw">AS</span> num_pagos,
            <span class="tok-fn">SUM</span>(<span class="tok-fn">CAST</span>(payment_value <span class="tok-kw">AS DECIMAL</span>(<span class="tok-num">12</span>, <span class="tok-num">2</span>))) <span class="tok-kw">AS</span> total_pagado
     <span class="tok-kw">FROM</span> order_payments <span class="tok-kw">GROUP BY</span> order_id
-),
-items_por_pedido <span class="tok-kw">AS</span> (
+), items_por_pedido <span class="tok-kw">AS</span> (
     <span class="tok-kw">SELECT</span> order_id, <span class="tok-fn">COUNT</span>(*) <span class="tok-kw">AS</span> num_items,
-           <span class="tok-fn">SUM</span>(<span class="tok-fn">CAST</span>(price <span class="tok-kw">AS DECIMAL</span>(<span class="tok-num">12</span>, <span class="tok-num">2</span>))) <span class="tok-kw">AS</span> importe_productos,
-           <span class="tok-fn">SUM</span>(<span class="tok-fn">CAST</span>(freight_value <span class="tok-kw">AS DECIMAL</span>(<span class="tok-num">12</span>, <span class="tok-num">2</span>))) <span class="tok-kw">AS</span> importe_flete
+           <span class="tok-fn">SUM</span>(<span class="tok-fn">CAST</span>(price <span class="tok-kw">AS DECIMAL</span>(<span class="tok-num">12</span>, <span class="tok-num">2</span>))) <span class="tok-kw">AS</span> importe_productos
     <span class="tok-kw">FROM</span> order_items <span class="tok-kw">GROUP BY</span> order_id
-),
-reviews_por_pedido <span class="tok-kw">AS</span> (
-    <span class="tok-kw">SELECT</span> order_id, <span class="tok-fn">COUNT</span>(*) <span class="tok-kw">AS</span> num_reviews, <span class="tok-fn">ROUND</span>(<span class="tok-fn">AVG</span>(review_score), <span class="tok-num">2</span>) <span class="tok-kw">AS</span> review_score_medio
-    <span class="tok-kw">FROM</span> order_reviews <span class="tok-kw">GROUP BY</span> order_id
-)
+)  <span class="tok-cm">-- (+ reviews_por_pedido con el mismo patrón)</span>
 <span class="tok-kw">SELECT</span> o.order_id, c.customer_unique_id, o.order_status,
        <span class="tok-kw">CASE WHEN</span> o.order_status = <span class="tok-str">'delivered'</span>
-             <span class="tok-kw">AND DATE</span>(o.order_delivered_customer_date) &gt; <span class="tok-fn">DATE</span>(o.order_estimated_delivery_date)
+             <span class="tok-kw">AND</span> <span class="tok-fn">DATE</span>(o.order_delivered_customer_date) &gt; <span class="tok-fn">DATE</span>(o.order_estimated_delivery_date)
             <span class="tok-kw">THEN</span> <span class="tok-num">1</span> <span class="tok-kw">ELSE</span> <span class="tok-num">0</span> <span class="tok-kw">END AS</span> es_retraso,
        <span class="tok-fn">COALESCE</span>(p.total_pagado, <span class="tok-num">0.00</span>) <span class="tok-kw">AS</span> total_pagado
 <span class="tok-kw">FROM</span> orders o
 <span class="tok-kw">INNER JOIN</span> customers c <span class="tok-kw">ON</span> c.customer_id = o.customer_id
 <span class="tok-kw">LEFT JOIN</span> pagos_por_pedido p <span class="tok-kw">ON</span> p.order_id = o.order_id
-<span class="tok-kw">LEFT JOIN</span> items_por_pedido i <span class="tok-kw">ON</span> i.order_id = o.order_id
-<span class="tok-kw">LEFT JOIN</span> reviews_por_pedido r <span class="tok-kw">ON</span> r.order_id = o.order_id;</pre>
+<span class="tok-kw">LEFT JOIN</span> items_por_pedido i <span class="tok-kw">ON</span> i.order_id = o.order_id;</pre>
           </div>
 
           <div class="code-pane" id="tab-etl">
@@ -1405,19 +1425,26 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
           </div>
 
           <div class="code-pane" id="tab-cli">
-<pre class="ide-pre"><span class="tok-cm">$ .venv\Scripts\python.exe main.py</span>
-[INFO] Conectando a MySQL 8.0 (olist @ 127.0.0.1:3306) en transacción REPEATABLE READ...
-[INFO] Totales de control MySQL: orders=99,441 | payments=16,008,872.12 R$ | items=112,650 | price=13,591,643.70 R$
-[OK]   entregas_retrasos   -&gt;  99,441 filas | PK order_id (0 nulos, 0 dup) | cuadre: 0.00 R$
-[OK]   clientes_actividad  -&gt;  96,096 filas | PK customer_unique_id (0 nulos, 0 dup) | cuadre: 0.00 R$
-[OK]   catalogo_productos  -&gt;  32,951 filas | PK product_id (0 nulos, 0 dup) | 112,650 uds | 13,591,643.70 R$
-[OK]   vendedores          -&gt;   3,095 filas | PK seller_id (0 nulos, 0 dup) | 112,650 uds | 13,591,643.70 R$
-[INFO] Escritura atómica completada en output/:
-       - entregas_retrasos.csv   (21,289,691 bytes)
-       - clientes_actividad.csv  (11,357,138 bytes)
-       - catalogo_productos.csv  ( 3,519,352 bytes)
-       - vendedores.csv          (   406,711 bytes)
-<span class="tok-fn">[SUCCESS] Pipeline Olist finalizado en 30.93 s (exit code 0).</span></pre>
+<pre class="ide-pre"><span class="tok-cm">PS&gt; .venv\Scripts\python.exe main.py   # extracto real · ejecución del 03/12/2026</span>
+INFO    | Extrayendo totales de control desde MySQL (olist)...
+INFO    | Ejecutando consulta entregas_retrasos.sql...
+INFO    | Ejecutando consulta clientes_actividad.sql...
+INFO    | Ejecutando consulta catalogo_productos.sql...
+INFO    | Ejecutando consulta vendedores.sql...
+INFO    | Validando reconciliación financiera y de cardinalidad contra MySQL...
+INFO    | Exportando CSV de forma atómica en output/...
+
+=== Resumen de ejecución ETL Olist ===
+Duración total: 30.93 s
+
+Dataset                |    Filas | Dup PK | Métrica            | Diferencia | Archivo
+--------------------------------------------------------------------------------------------------------------
+entregas_retrasos      |   99,441 |      0 | total_pagado       |     0.0000 | entregas_retrasos.csv
+clientes_actividad     |   96,096 |      0 | gasto_total        |     0.0000 | clientes_actividad.csv
+catalogo_productos     |   32,951 |      0 | ingresos_productos |     0.0000 | catalogo_productos.csv
+vendedores             |    3,095 |      0 | ingresos_productos |     0.0000 | vendedores.csv
+
+<span class="tok-fn">Todos los datasets pasaron la validación de grano y reconciliación financiera.</span></pre>
           </div>
         </div>
 
@@ -1485,8 +1512,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
               <span style="font-size:0.74rem;color:var(--text-muted);">Ene 2017 – Ago 2018</span>
             </div>
             <div class="chart-box">
-              <canvas id="chartMonthly"></canvas>
-              <div class="chart-fallback">Gráfico mensual: pico en Nov 2017 (R$ 1,17M) y picos de retraso en Feb–Mar 2018 (14,1%–19,0%).</div>
+              <div class="svg-chart" id="chartMonthly" aria-label="Facturación neta mensual y porcentaje de retraso, enero 2017 a agosto 2018: pico en noviembre 2017 (R$ 1,17M) y retrasos de 14,1% y 19,0% en febrero y marzo 2018"></div>
             </div>
           </div>
 
@@ -1494,7 +1520,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
             <div class="card card-accent-blue" style="flex:1;">
               <span class="badge badge-blue" style="margin-bottom:6px;">Pico Black Friday</span>
               <div style="font-weight:700;font-size:0.95rem;">Nov 2017: R$ 1,17M</div>
-              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;"><strong>7.423 pedidos</strong> en un mes (+63% vs octubre), elevando el retraso temporalmente al 12,4%.</p>
+              <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;"><strong>7.544 pedidos</strong> en un mes (+63% vs octubre), elevando el retraso temporalmente al 12,4%.</p>
             </div>
             <div class="card card-accent-red" style="flex:1;">
               <span class="badge badge-red" style="margin-bottom:6px;">Cuello de Botella</span>
@@ -1528,19 +1554,17 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
               <span class="badge badge-blue" id="axisChartBadge">SP = 37,4% del total</span>
             </div>
             <div class="chart-box-tall">
-              <canvas id="chartAxisBar"></canvas>
-              <div class="chart-fallback">Top Estados: SP (5,88M), RJ (2,12M), MG (1,84M) | Top Categorías: Health &amp; Beauty (1,26M), Watches &amp; Gifts (1,21M).</div>
+              <div class="svg-chart" id="chartAxisBar" aria-label="Top 8 estados por facturación neta: SP R$ 5,88M, RJ R$ 2,12M, MG R$ 1,84M"></div>
             </div>
           </div>
 
           <div class="card card-accent-green" style="display:flex;flex-direction:column;justify-content:space-between;">
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <strong style="font-size:0.9rem;">Recurrencia de Clientes (96.096 únicos)</strong>
-              <span class="badge badge-green">Gasto medio: R$ 166,59</span>
+              <span class="badge badge-green" title="gasto_total incluye todos los pedidos (también cancelados), por eso cuadra con order_payments">Gasto medio bruto: R$ 166,59</span>
             </div>
             <div style="position:relative;height:205px;margin:6px 0;">
-              <canvas id="chartCustomersDonut"></canvas>
-              <div class="chart-fallback">Recurrentes: 2.888 (3,01%) vs Compra única: 93.208 (96,99%).</div>
+              <div class="svg-chart" id="chartCustomersDonut" aria-label="Clientes recurrentes 2.888 (3,01%) frente a 93.208 de compra única (96,99%)"></div>
             </div>
             <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-subtle);border-radius:10px;padding:10px 12px;display:flex;align-items:center;gap:10px;">
               <div class="icon-box icon-amber"><i data-lucide="lightbulb" style="width:16px;height:16px;"></i></div>
@@ -1575,16 +1599,16 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
               <div class="st-filter-box"><span>Año compra</span><span class="badge badge-blue">2016–2018</span></div>
               <div class="st-filter-box"><span>Estado (UF)</span><span class="badge badge-blue">27 UFs</span></div>
               <div class="st-filter-box"><span>Estado pedido</span><span class="badge badge-green">Todos</span></div>
-              <div class="st-filter-box"><span>Categoría</span><span class="badge badge-purple">71 EN</span></div>
+              <div class="st-filter-box"><span>Categoría</span><span class="badge badge-purple">74</span></div>
               <div style="margin-top:auto;background:rgba(59,130,246,0.18);border:1px solid rgba(59,130,246,0.45);border-radius:8px;padding:7px;text-align:center;color:#93C5FD;font-weight:600;">
-                ↻ Relanzar ETL (P2)
+                ↻ Re-ejecutar ETL (P2)
               </div>
-              <div style="font-size:0.65rem;color:var(--text-dim);">Caché `@st.cache_data` con huella `mtime_ns`</div>
+              <div style="font-size:0.65rem;color:var(--text-dim);">Caché <span class="mono">@st.cache_data</span> con huella <span class="mono">mtime_ns</span></div>
             </aside>
             <div class="st-main">
               <div style="display:flex;justify-content:space-between;align-items:center;">
                 <strong style="font-size:0.85rem;">Olist Analytics · Executive Dark Mode</strong>
-                <span class="badge badge-green">0 warnings · Streamlit 1.67</span>
+                <span class="badge badge-green">Streamlit 1.67</span>
               </div>
               <div class="st-mini-kpis">
                 <div class="st-mini-kpi"><small>Facturación</small><strong>R$ 15,74M</strong></div>
@@ -1605,7 +1629,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
                   <div style="font-size:0.7rem;font-weight:600;color:var(--primary-light);">Mapa Brasil (27 UFs)</div>
                   <div style="display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 0;">
                     <i data-lucide="map-pin" style="width:28px;height:28px;color:var(--cyan);"></i>
-                    <div style="font-size:0.68rem;color:var(--text-muted);">`px.scatter_geo`<br>Tooltips BRL</div>
+                    <div style="font-size:0.68rem;color:var(--text-muted);"><span class="mono">px.scatter_geo</span><br>Tooltips BRL</div>
                   </div>
                   <div style="font-size:0.64rem;color:var(--text-dim);">Extra P2 (T-21)</div>
                 </div>
@@ -1623,7 +1647,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
                   <div style="font-size:0.7rem;font-weight:600;color:#A78BFA;">Tabla Descargable</div>
                   <div style="font-size:0.68rem;color:var(--text-muted);line-height:1.4;">
                     • 4 vistas por grano<br>
-                    • `ProgressColumn` en %<br>
+                    • <span class="mono">ProgressColumn</span> en %<br>
                     • Exportación CSV 1-clic
                   </div>
                   <div style="font-size:0.64rem;color:var(--text-dim);">Extra P2 (T-20)</div>
@@ -1643,7 +1667,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
             </div>
             <div class="card card-accent-cyan">
               <h3 style="font-size:0.92rem;margin-bottom:6px;">Invalidación Inteligente</h3>
-              <p style="font-size:0.79rem;color:var(--text-muted);">Al pulsar <strong>Relanzar ETL</strong> (<span class="mono">T-22</span>), cambia la huella <span class="mono">mtime_ns</span> de los CSV y <span class="mono">@st.cache_data</span> recarga al instante.</p>
+              <p style="font-size:0.79rem;color:var(--text-muted);">Al pulsar <strong>Re-ejecutar ETL</strong> (<span class="mono">T-22</span>), se vacía <span class="mono">@st.cache_data</span> y el dashboard recarga los CSV nuevos al instante (la huella <span class="mono">mtime_ns</span> cubre además las ejecuciones de <span class="mono">main.py</span> por terminal).</p>
             </div>
           </div>
         </div>
@@ -1657,7 +1681,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
         <div class="slide-header" data-animate data-delay="1">
           <div>
             <div class="eyebrow"><i data-lucide="shield-check" style="width:14px;height:14px;"></i> Calidad y DevOps</div>
-            <h2 class="slide-title">Ingeniería de Producción: CI/CD, Seguridad y 48 Tests</h2>
+            <h2 class="slide-title">Ingeniería de Producción: CI/CD, Seguridad y 50 Tests</h2>
           </div>
           <span class="header-pill"><i data-lucide="lock" style="width:14px;height:14px;"></i> Branch Protection en main</span>
         </div>
@@ -1684,14 +1708,14 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
               <div class="icon-box icon-green"><i data-lucide="flask-conical" style="width:18px;height:18px;"></i></div>
               <div>
-                <h3 style="font-size:0.95rem;">Job 2: Suite QA (48 Tests)</h3>
+                <h3 style="font-size:0.95rem;">Job 2: Suite QA (50 Tests)</h3>
                 <span class="mono" style="font-size:0.71rem;color:var(--text-muted);">unittest + Streamlit AppTest</span>
               </div>
             </div>
             <ul style="font-size:0.8rem;color:#CBD5E1;padding-left:16px;display:flex;flex-direction:column;gap:5px;">
               <li><span class="mono">test_pipeline.py</span> (24): contratos SQL, trampa ~26%, rollback <span class="mono">.bak</span> y <span class="mono">AppTest</span></li>
-              <li><span class="mono">test_ci_audit.py</span> (9): YAML vault y detección de secretos</li>
-              <li><span class="mono">test_kanban_automation.py</span> (13): flujos GitHub Projects</li>
+              <li><span class="mono">test_ci_audit.py</span> (10): YAML vault y detección de secretos</li>
+              <li><span class="mono">test_kanban_automation.py</span> (14): flujos GitHub Projects</li>
               <li><span class="mono">test_sync_vault_kanban.py</span> (2): sincronización bidireccional</li>
             </ul>
           </div>
@@ -1718,7 +1742,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
           <div style="display:flex;align-items:center;gap:12px;">
             <div class="icon-box icon-purple"><i data-lucide="package" style="width:18px;height:18px;"></i></div>
             <div>
-              <strong style="font-size:0.92rem;">Entrega Continua (`cd.yml`) y Gobierno Git</strong>
+              <strong style="font-size:0.92rem;">Entrega Continua (<span class="mono">cd.yml</span>) y Gobierno Git</strong>
               <div style="font-size:0.8rem;color:var(--text-muted);">
                 Empaquetado limpio vía <span class="mono">git archive</span> (<span class="mono">olist-delivery-bundle</span> + <span class="mono">EVALUATION_REPORT.md</span> + <span class="mono">SHA256SUMS.txt</span>) y publicación automática en tags <span class="mono">v*</span>. Rama <span class="mono">main</span> protegida (<span class="mono">enforce_admins: true</span>).
               </div>
@@ -1743,7 +1767,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
 
         <div class="card" data-animate data-delay="2" style="padding:12px 18px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px;">
-            <span style="font-weight:700;font-size:0.9rem;">Avance del Backlog (`T-01` .. `T-22` · Corte 06/12/2026)</span>
+            <span style="font-weight:700;font-size:0.9rem;">Avance del Backlog (<span class="mono">T-01</span> .. <span class="mono">T-22</span> · Corte 06/12/2026)</span>
             <span class="badge badge-green tabular">20 / 22 Tareas Completadas (91% · 64,0 / 66,0 h)</span>
           </div>
           <div class="progress-track"><div class="progress-fill" style="width:91%;"></div></div>
@@ -1778,7 +1802,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
           <div class="card card-accent-purple">
             <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px;">
               <div class="icon-box icon-purple"><i data-lucide="book-open" style="width:17px;height:17px;"></i></div>
-              <h3 style="font-size:0.94rem;">Segundo Cerebro (`obsidian-vault/`)</h3>
+              <h3 style="font-size:0.94rem;">Segundo Cerebro (<span class="mono">obsidian-vault/</span>)</h3>
             </div>
             <div class="grid-2" style="gap:8px;margin-bottom:10px;">
               <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-subtle);border-radius:8px;padding:8px 10px;">
@@ -1807,7 +1831,7 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
             <div class="eyebrow"><i data-lucide="rocket" style="width:14px;height:14px;"></i> Conclusiones y Demo</div>
             <h2 class="slide-title">De Cero a Dashboard en 2 Comandos</h2>
           </div>
-          <span class="header-pill"><i data-lucide="award" style="width:14px;height:14px;"></i> Listo para Producción</span>
+          <span class="header-pill"><i data-lucide="award" style="width:14px;height:14px;"></i> Reproducible y Verificado</span>
         </div>
 
         <div class="ide-shell" data-animate data-delay="2">
@@ -1822,8 +1846,8 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
 <span class="tok-cm"># 2. Abrir el dashboard ejecutivo interactivo en Streamlit + Plotly</span>
 <span class="tok-fn">streamlit</span> run dashboard/app.py
 
-<span class="tok-cm"># 3. (Opcional) Verificar linter, auditoría de seguridad y los 48 tests QA</span>
-<span class="tok-fn">python</span> scripts/ci_audit.py &amp;&amp; <span class="tok-fn">python</span> -m unittest discover -s tests -v</pre>
+<span class="tok-cm"># 3. (Opcional) Linter Ruff, auditoría de seguridad/vault y los 50 tests QA</span>
+<span class="tok-fn">ruff</span> check . &amp;&amp; <span class="tok-fn">python</span> scripts/ci_audit.py &amp;&amp; <span class="tok-fn">python</span> -m unittest discover -s tests</pre>
         </div>
 
         <div class="grid-4" data-animate data-delay="3">
@@ -1837,11 +1861,11 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
           </div>
           <div class="card card-accent-cyan">
             <strong style="font-size:0.9rem;color:#67E8F9;">Calidad Verificada</strong>
-            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">48 tests unitarios, Ruff, `ci_audit.py` y E2E automático sobre MySQL 8.0.</p>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">50 tests unitarios, Ruff, <span class="mono">ci_audit.py</span> y E2E automático sobre MySQL 8.0.</p>
           </div>
           <div class="card card-accent-purple">
             <strong style="font-size:0.9rem;color:#C4B5FD;">UX Ejecutiva</strong>
-            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Dark Mode, responsive `st.grid`, mapa de Brasil y descarga directa CSV.</p>
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-top:4px;">Dark Mode, responsive <span class="mono">st.grid</span>, mapa de Brasil y descarga directa CSV.</p>
           </div>
         </div>
 
@@ -1952,6 +1976,9 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
       // Inicializar iconos Lucide de forma segura (tolerante offline)
       if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
         lucide.createIcons();
+      } else {
+        // Sin conexión: se ocultan los contenedores de iconos para no mostrar cajas vacías
+        document.body.classList.add('no-icons');
       }
 
       // Formateo español
@@ -2046,12 +2073,6 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
 
         if (current === 6) animateKpis();
 
-        // Asegurar redimensionado de gráficos Chart.js al entrar en slides con canvas
-        setTimeout(() => {
-          Object.values(charts).forEach((ch) => {
-            if (ch && typeof ch.resize === 'function') ch.resize();
-          });
-        }, 60);
       }
 
       // Inicializar desde hash de URL si existe
@@ -2140,9 +2161,9 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
       // Slide 6: Pestañas de código
       const ideLabel = document.getElementById('ideFileLabel');
       const tabLabels = {
-        'tab-sql': 'queries/entregas_retrasos.sql — Grano: 1 fila = 1 pedido (order_id)',
+        'tab-sql': 'queries/entregas_retrasos.sql (extracto) — Grano: 1 fila = 1 pedido (order_id)',
         'tab-etl': 'src/olist_ETL.py — Validación automática y escritura atómica',
-        'tab-cli': 'Terminal PowerShell — Salida verificada de python main.py'
+        'tab-cli': 'Terminal PowerShell — Salida real de python main.py (exit code 0)'
       };
       document.querySelectorAll('#codeTabs .seg-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2196,236 +2217,284 @@ reviews_por_pedido <span class="tok-kw">AS</span> (
           grainEtlState.style.color = '#FCA5A5';
         }
 
-        if (charts.grain) {
-          charts.grain.data.datasets[0].data = isGood ? [16008872.12, 16008872.12] : [16008872.12, 20171178.87];
-          charts.grain.data.datasets[0].backgroundColor = isGood
-            ? ['rgba(59, 130, 246, 0.85)', 'rgba(16, 185, 129, 0.88)']
-            : ['rgba(59, 130, 246, 0.85)', 'rgba(239, 68, 68, 0.88)'];
-          charts.grain.data.datasets[0].borderColor = isGood
-            ? ['#60A5FA', '#34D399']
-            : ['#60A5FA', '#F87171'];
-          charts.grain.data.labels = isGood
-            ? ['MySQL Control (Real)', 'Pipeline con CTEs (Validado)']
-            : ['MySQL Control (Real)', 'JOIN Directo (Inflado ~26%)'];
-          charts.grain.update();
-        }
+        grainIsGood = isGood;
+        charts.grain?.render();
       }
 
       btnGrainBad.addEventListener('click', () => setGrainMode('bad'));
       btnGrainGood.addEventListener('click', () => setGrainMode('good'));
 
-      // Inicialización segura de Chart.js (con fallback offline)
-      if (typeof Chart === 'undefined') {
-        document.querySelectorAll('.chart-box canvas, .chart-box-tall canvas, #chartCustomersDonut').forEach((c) => {
-          c.style.display = 'none';
-        });
-        document.querySelectorAll('.chart-fallback').forEach((fb) => {
-          fb.style.display = 'flex';
-        });
-      } else {
-        Chart.defaults.color = '#94A3B8';
-        Chart.defaults.font.family = "'Inter', system-ui, sans-serif";
-        Chart.defaults.borderColor = 'rgba(148, 163, 184, 0.12)';
+      // Gráficos SVG nativos: sin librerías externas, funcionan sin conexión y al exportar a PDF
+      const SVG_NS = 'http://www.w3.org/2000/svg';
+      const C = {
+        axis: '#94A3B8',
+        grid: 'rgba(148, 163, 184, 0.14)',
+        text: '#E2E8F0',
+        blue: 'rgba(59, 130, 246, 0.85)', blueSoft: 'rgba(59, 130, 246, 0.42)', blueLine: '#60A5FA',
+        red: 'rgba(239, 68, 68, 0.88)', redLine: '#F87171',
+        green: 'rgba(16, 185, 129, 0.9)', greenLine: '#34D399',
+        cyan: 'rgba(6, 182, 212, 0.82)', cyanLine: '#22D3EE',
+        amber: '#F59E0B', amberDot: '#FBBF24', danger: '#EF4444'
+      };
 
-        // Chart 1 (Slide 4): Trampa del grano
-        charts.grain = new Chart(document.getElementById('chartGrainTrap'), {
-          type: 'bar',
-          data: {
-            labels: ['MySQL Control (Real)', 'JOIN Directo (Inflado ~26%)'],
-            datasets: [{
-              label: 'Total Pagado (R$)',
-              data: [16008872.12, 20171178.87],
-              backgroundColor: ['rgba(59, 130, 246, 0.85)', 'rgba(239, 68, 68, 0.88)'],
-              borderColor: ['#60A5FA', '#F87171'],
-              borderWidth: 1.5,
-              borderRadius: 10,
-              barPercentage: 0.52
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ` R$ ${ctx.parsed.y.toLocaleString('es-ES', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
-                }
-              }
-            },
-            scales: {
-              y: {
-                beginAtZero: true,
-                ticks: {
-                  callback: (v) => `R$ ${(v / 1e6).toFixed(0)}M`
-                }
-              }
-            }
-          }
-        });
+      function svgEl(tag, attrs, parent) {
+        const node = document.createElementNS(SVG_NS, tag);
+        Object.entries(attrs || {}).forEach(([k, v]) => node.setAttribute(k, v));
+        if (parent) parent.appendChild(node);
+        return node;
+      }
+      function svgText(parent, x, y, value, attrs) {
+        const node = svgEl('text', Object.assign({ x, y, fill: C.axis, 'font-size': 11 }, attrs || {}), parent);
+        node.textContent = value;
+        return node;
+      }
+      function niceScale(maxValue, steps) {
+        const raw = maxValue / steps;
+        const pow = Math.pow(10, Math.floor(Math.log10(raw)));
+        const n = raw / pow;
+        const step = (n <= 1 ? 1 : n <= 2 ? 2 : n <= 2.5 ? 2.5 : n <= 5 ? 5 : 10) * pow;
+        return { step, max: Math.ceil(maxValue / step) * step };
+      }
+      const fmtEs = (v, d) => v.toLocaleString('es-ES', { minimumFractionDigits: d, maximumFractionDigits: d, useGrouping: 'always' });
+      const fmtMillions = (v, d) => `R$ ${fmtEs(v / 1e6, d)}M`;
+      const MONTHS_ES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 
-        // Chart 2 (Slide 7): Tendencia Mensual Real (2017-01 a 2018-08)
-        const months = ['17-01','17-02','17-03','17-04','17-05','17-06','17-07','17-08','17-09','17-10','17-11','17-12','18-01','18-02','18-03','18-04','18-05','18-06','18-07','18-08'];
-        const monthlyRev = [137007,283622,425656,405988,582926,499827,578859,662072,717195,764785,1172639,861914,1102639,979966,1152737,1156304,1145749,1020494,1039880,996896];
-        const monthlyDelay = [2.93,2.96,4.56,6.56,2.99,3.03,2.79,2.91,4.39,4.18,12.40,7.46,5.70,14.13,18.96,4.50,6.56,1.16,3.38,6.19];
-
-        charts.monthly = new Chart(document.getElementById('chartMonthly'), {
-          data: {
-            labels: months,
-            datasets: [
-              {
-                type: 'bar',
-                label: 'Facturación Neta (R$)',
-                data: monthlyRev,
-                backgroundColor: months.map((m) => m === '17-11' ? 'rgba(59, 130, 246, 0.92)' : 'rgba(59, 130, 246, 0.45)'),
-                borderColor: '#60A5FA',
-                borderWidth: 1,
-                borderRadius: 6,
-                yAxisID: 'y'
-              },
-              {
-                type: 'line',
-                label: '% Entregas con Retraso',
-                data: monthlyDelay,
-                borderColor: '#F59E0B',
-                backgroundColor: 'rgba(245, 158, 11, 0.2)',
-                pointBackgroundColor: monthlyDelay.map((d) => d > 12 ? '#EF4444' : '#FBBF24'),
-                pointRadius: 3.5,
-                tension: 0.32,
-                borderWidth: 2.5,
-                yAxisID: 'y1'
-              }
-            ]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: { position: 'top', labels: { boxWidth: 12, usePointStyle: true } },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ctx.datasetIndex === 0
-                    ? ` Facturación: R$ ${ctx.parsed.y.toLocaleString('es-ES')}`
-                    : ` Retraso: ${ctx.parsed.y.toFixed(2)}%`
-                }
-              }
-            },
-            scales: {
-              y: {
-                position: 'left',
-                ticks: { callback: (v) => `R$ ${(v / 1e6).toFixed(1)}M` }
-              },
-              y1: {
-                position: 'right',
-                grid: { drawOnChartArea: false },
-                ticks: { callback: (v) => `${v}%` },
-                suggestedMax: 22
-              }
-            }
-          }
-        });
-
-        // Chart 3 (Slide 8): Top Estados / Categorías con selector interactivo
-        const axisData = {
-          states: {
-            title: 'Top 8 Estados (UF) por Facturación Neta (R$)',
-            badge: 'SP = 37,4% del total',
-            labels: ['SP · São Paulo', 'RJ · Rio de Janeiro', 'MG · Minas Gerais', 'RS · Rio Grande do Sul', 'PR · Paraná', 'SC · Santa Catarina', 'BA · Bahia', 'DF · Distrito Federal'],
-            values: [5878936, 2115994, 1843460, 877804, 794653, 608181, 607041, 351488],
-            color: 'rgba(59, 130, 246, 0.82)',
-            border: '#60A5FA'
-          },
-          categories: {
-            title: 'Top 8 Categorías por Ingresos de Producto (R$)',
-            badge: 'Catálogo: R$ 13,59M',
-            labels: ['Health & Beauty', 'Watches & Gifts', 'Bed Bath Table', 'Sports & Leisure', 'Computers Acc.', 'Furniture & Decor', 'Cool Stuff', 'Housewares'],
-            values: [1258681, 1205006, 1036989, 988049, 911954, 729762, 635291, 632249],
-            color: 'rgba(6, 182, 212, 0.82)',
-            border: '#22D3EE'
-          }
+      // Lienzo SVG escalable + tooltip propio para cada contenedor
+      function prepareCanvas(box) {
+        const width = Math.round(box.clientWidth);
+        const height = Math.round(box.clientHeight);
+        box.querySelectorAll('svg, .chart-tip').forEach((n) => n.remove());
+        if (width < 60 || height < 60) return null;
+        const svg = svgEl('svg', {
+          viewBox: `0 0 ${width} ${height}`, width: '100%', height: '100%',
+          preserveAspectRatio: 'xMidYMid meet', role: 'img',
+          'aria-label': box.getAttribute('aria-label') || '',
+          'font-family': "'Inter', system-ui, sans-serif"
+        }, box);
+        const tip = document.createElement('div');
+        tip.className = 'chart-tip';
+        box.appendChild(tip);
+        const showTip = (evt, html) => {
+          const r = box.getBoundingClientRect();
+          tip.innerHTML = html;
+          tip.style.opacity = '1';
+          const x = Math.min(evt.clientX - r.left + 14, r.width - tip.offsetWidth - 4);
+          const y = Math.max(evt.clientY - r.top - tip.offsetHeight - 10, 4);
+          tip.style.transform = `translate(${Math.max(x, 4)}px, ${y}px)`;
         };
+        const hideTip = () => { tip.style.opacity = '0'; };
+        const hover = (node, html) => {
+          node.addEventListener('mousemove', (e) => showTip(e, html));
+          node.addEventListener('mouseleave', hideTip);
+        };
+        return { svg, width, height, hover };
+      }
 
-        charts.axis = new Chart(document.getElementById('chartAxisBar'), {
-          type: 'bar',
-          data: {
-            labels: axisData.states.labels,
-            datasets: [{
-              label: 'Ingresos (R$)',
-              data: axisData.states.values,
-              backgroundColor: axisData.states.color,
-              borderColor: axisData.states.border,
-              borderWidth: 1,
-              borderRadius: 6
-            }]
-          },
-          options: {
-            indexAxis: 'y',
-            responsive: true,
-            maintainAspectRatio: false,
-            plugins: {
-              legend: { display: false },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ` R$ ${ctx.parsed.x.toLocaleString('es-ES')}`
-                }
-              }
-            },
-            scales: {
-              x: {
-                ticks: {
-                  callback: (v) => v >= 1e6 ? `R$ ${(v / 1e6).toFixed(1)}M` : `R$ ${(v / 1e3).toFixed(0)}k`
-                }
-              }
-            }
+      function yGrid(svg, m, w, h, scale, fmt, side) {
+        for (let v = 0; v <= scale.max + 1e-9; v += scale.step) {
+          const y = m.t + h - (v / scale.max) * h;
+          if (side === 'left') svgEl('line', { x1: m.l, x2: m.l + w, y1: y, y2: y, stroke: C.grid }, svg);
+          const x = side === 'left' ? m.l - 8 : m.l + w + 8;
+          svgText(svg, x, y + 4, fmt(v), { 'text-anchor': side === 'left' ? 'end' : 'start' });
+        }
+      }
+
+      // Chart 1 (Slide 4): Trampa del grano (control MySQL vs resultado del cruce)
+      let grainIsGood = false;
+      function drawGrain(box) {
+        const cv = prepareCanvas(box);
+        if (!cv) return;
+        const { svg, width, height, hover } = cv;
+        const values = grainIsGood ? [16008872.12, 16008872.12] : [16008872.12, 20171178.87];
+        const labels = ['MySQL Control (Real)', grainIsGood ? 'Pipeline con CTEs (Validado)' : 'JOIN Directo (Inflado ~26%)'];
+        const fills = [C.blue, grainIsGood ? C.green : C.red];
+        const strokes = [C.blueLine, grainIsGood ? C.greenLine : C.redLine];
+        const m = { l: 64, r: 16, t: 30, b: 34 };
+        const w = width - m.l - m.r;
+        const h = height - m.t - m.b;
+        const scale = niceScale(22000000, 5);
+        yGrid(svg, m, w, h, scale, (v) => fmtMillions(v, 0), 'left');
+        const band = w / values.length;
+        const barW = Math.min(band * 0.5, 150);
+        values.forEach((v, i) => {
+          const bh = (v / scale.max) * h;
+          const x = m.l + band * i + (band - barW) / 2;
+          const bar = svgEl('rect', { x, y: m.t + h - bh, width: barW, height: bh, rx: 10, fill: fills[i], stroke: strokes[i], 'stroke-width': 1.5 }, svg);
+          hover(bar, `<strong>${labels[i]}</strong><br>R$ ${fmtEs(v, 2)}`);
+          svgText(svg, x + barW / 2, m.t + h - bh - 9, fmtMillions(v, 2), { 'text-anchor': 'middle', fill: C.text, 'font-size': 13, 'font-weight': 700 });
+          svgText(svg, x + barW / 2, m.t + h + 20, labels[i], { 'text-anchor': 'middle', 'font-size': 11.5 });
+        });
+        if (!grainIsGood) {
+          const pct = (values[1] / values[0] - 1) * 100;
+          svgText(svg, m.l + w - 4, m.t - 12, `+${fmtEs(pct, 1)} % de inflación`, { 'text-anchor': 'end', fill: C.redLine, 'font-size': 12, 'font-weight': 700 });
+        } else {
+          svgText(svg, m.l + w - 4, m.t - 12, 'Diferencia: 0,00 R$', { 'text-anchor': 'end', fill: C.greenLine, 'font-size': 12, 'font-weight': 700 });
+        }
+      }
+
+      // Chart 2 (Slide 7): Facturación neta mensual (barras) y % de retraso (línea), 2017-01 a 2018-08
+      const months = ['17-01','17-02','17-03','17-04','17-05','17-06','17-07','17-08','17-09','17-10','17-11','17-12','18-01','18-02','18-03','18-04','18-05','18-06','18-07','18-08'];
+      const monthlyRev = [137007,283622,425656,405988,582926,499827,578859,662072,717195,764785,1172639,861914,1102639,979966,1152737,1156304,1145749,1020494,1039880,996896];
+      const monthlyDelay = [2.93,2.96,4.56,6.56,2.99,3.03,2.79,2.91,4.39,4.18,12.40,7.46,5.70,14.13,18.96,4.50,6.56,1.16,3.38,6.19];
+      const monthLabel = (ym) => `${MONTHS_ES[parseInt(ym.slice(3), 10) - 1]} 20${ym.slice(0, 2)}`;
+
+      function drawMonthly(box) {
+        const cv = prepareCanvas(box);
+        if (!cv) return;
+        const { svg, width, height, hover } = cv;
+        const m = { l: 62, r: 44, t: 30, b: 26 };
+        const w = width - m.l - m.r;
+        const h = height - m.t - m.b;
+        const revScale = niceScale(Math.max(...monthlyRev) * 1.05, 4);
+        const delayScale = { step: 5, max: 20 };
+        yGrid(svg, m, w, h, revScale, (v) => fmtMillions(v, 1), 'left');
+        yGrid(svg, m, w, h, delayScale, (v) => `${v}%`, 'right');
+
+        // Leyenda
+        svgEl('rect', { x: m.l, y: 6, width: 12, height: 12, rx: 3, fill: C.blue }, svg);
+        svgText(svg, m.l + 18, 16, 'Facturación neta (R$)', { 'font-size': 11.5 });
+        svgEl('line', { x1: m.l + 168, x2: m.l + 188, y1: 12, y2: 12, stroke: C.amber, 'stroke-width': 2.5 }, svg);
+        svgText(svg, m.l + 194, 16, '% entregas con retraso', { 'font-size': 11.5 });
+
+        const band = w / months.length;
+        const barW = Math.max(band * 0.62, 2);
+        const points = [];
+        months.forEach((ym, i) => {
+          const x = m.l + band * i;
+          const bh = (monthlyRev[i] / revScale.max) * h;
+          svgEl('rect', { x: x + (band - barW) / 2, y: m.t + h - bh, width: barW, height: bh, rx: 4, fill: ym === '17-11' ? C.blue : C.blueSoft }, svg);
+          points.push([x + band / 2, m.t + h - (Math.min(monthlyDelay[i], delayScale.max) / delayScale.max) * h]);
+          const every = band < 34 ? 2 : 1;
+          if (i % every === 0) {
+            const [mm, yy] = [ym.slice(3), ym.slice(0, 2)];
+            svgText(svg, x + band / 2, m.t + h + 16, `${MONTHS_ES[parseInt(mm, 10) - 1]} ${yy}`, { 'text-anchor': 'middle', 'font-size': 10 });
           }
         });
-
-        const axisTitle = document.getElementById('axisChartTitle');
-        const axisBadge = document.getElementById('axisChartBadge');
-        document.querySelectorAll('#axisTabs .seg-btn').forEach((btn) => {
-          btn.addEventListener('click', () => {
-            document.querySelectorAll('#axisTabs .seg-btn').forEach((b) => b.classList.remove('active'));
-            btn.classList.add('active');
-            const cfg = axisData[btn.dataset.axis];
-            axisTitle.textContent = cfg.title;
-            axisBadge.textContent = cfg.badge;
-            charts.axis.data.labels = cfg.labels;
-            charts.axis.data.datasets[0].data = cfg.values;
-            charts.axis.data.datasets[0].backgroundColor = cfg.color;
-            charts.axis.data.datasets[0].borderColor = cfg.border;
-            charts.axis.update();
-          });
+        svgEl('polyline', { points: points.map((p) => p.join(',')).join(' '), fill: 'none', stroke: C.amber, 'stroke-width': 2.5, 'stroke-linejoin': 'round' }, svg);
+        points.forEach(([px, py], i) => {
+          svgEl('circle', { cx: px, cy: py, r: 3.6, fill: monthlyDelay[i] > 12 ? C.danger : C.amberDot }, svg);
         });
-
-        // Chart 4 (Slide 8): Donut Clientes Recurrentes
-        charts.customers = new Chart(document.getElementById('chartCustomersDonut'), {
-          type: 'doughnut',
-          data: {
-            labels: ['Compra única (96,99%)', 'Recurrentes >1 pedido (3,01%)'],
-            datasets: [{
-              data: [93208, 2888],
-              backgroundColor: ['rgba(59, 130, 246, 0.78)', 'rgba(16, 185, 129, 0.92)'],
-              borderColor: ['#1E293B', '#34D399'],
-              borderWidth: 2,
-              hoverOffset: 6
-            }]
-          },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            cutout: '64%',
-            plugins: {
-              legend: { position: 'bottom', labels: { boxWidth: 12, padding: 12, usePointStyle: true } },
-              tooltip: {
-                callbacks: {
-                  label: (ctx) => ` ${ctx.parsed.toLocaleString('es-ES')} clientes`
-                }
-              }
-            }
-          }
+        // Zonas de hover por mes (tooltip con ambas series)
+        months.forEach((ym, i) => {
+          const hit = svgEl('rect', { x: m.l + band * i, y: m.t, width: band, height: h, fill: 'transparent' }, svg);
+          hover(hit, `<strong>${monthLabel(ym)}</strong><br>Facturación: R$ ${fmtEs(monthlyRev[i], 0)}<br>Retraso: ${fmtEs(monthlyDelay[i], 2)} %`);
         });
       }
+
+      // Chart 3 (Slide 8): Top estados / categorías (barras horizontales)
+      const axisData = {
+        states: {
+          title: 'Top 8 Estados (UF) por Facturación Neta (R$)',
+          badge: 'SP = 37,4% del total',
+          labels: ['SP · São Paulo', 'RJ · Rio de Janeiro', 'MG · Minas Gerais', 'RS · Rio Grande do Sul', 'PR · Paraná', 'SC · Santa Catarina', 'BA · Bahia', 'DF · Distrito Federal'],
+          values: [5878936, 2115994, 1843460, 877804, 794653, 608181, 607041, 351488],
+          color: C.blue,
+          border: C.blueLine
+        },
+        categories: {
+          title: 'Top 8 Categorías por Ingresos de Producto (R$)',
+          badge: 'Catálogo: R$ 13,59M',
+          labels: ['Health & Beauty', 'Watches & Gifts', 'Bed Bath Table', 'Sports & Leisure', 'Computers Acc.', 'Furniture & Decor', 'Cool Stuff', 'Housewares'],
+          values: [1258681, 1205006, 1036989, 988049, 911954, 729762, 635291, 632249],
+          color: C.cyan,
+          border: C.cyanLine
+        }
+      };
+      let axisKey = 'states';
+
+      function drawAxis(box) {
+        const cv = prepareCanvas(box);
+        if (!cv) return;
+        const { svg, width, height, hover } = cv;
+        const cfg = axisData[axisKey];
+        const labelW = Math.min(150, width * 0.34);
+        const m = { l: labelW + 10, r: 72, t: 6, b: 6 };
+        const w = width - m.l - m.r;
+        const h = height - m.t - m.b;
+        const max = Math.max(...cfg.values);
+        const band = h / cfg.values.length;
+        const barH = Math.min(band * 0.64, 26);
+        cfg.values.forEach((v, i) => {
+          const y = m.t + band * i + (band - barH) / 2;
+          const bw = Math.max((v / max) * w, 2);
+          svgText(svg, m.l - 10, y + barH / 2 + 4, cfg.labels[i], { 'text-anchor': 'end', fill: C.text, 'font-size': 11.5 });
+          const bar = svgEl('rect', { x: m.l, y, width: bw, height: barH, rx: 6, fill: cfg.color, stroke: cfg.border, 'stroke-width': 1 }, svg);
+          hover(bar, `<strong>${cfg.labels[i]}</strong><br>R$ ${fmtEs(v, 0)}`);
+          svgText(svg, m.l + bw + 8, y + barH / 2 + 4, v >= 1e6 ? fmtMillions(v, 2) : `R$ ${fmtEs(v / 1e3, 0)}k`, { fill: C.text, 'font-size': 11.5, 'font-weight': 600 });
+        });
+      }
+
+      // Chart 4 (Slide 8): Recurrencia de clientes (donut)
+      function drawCustomers(box) {
+        const cv = prepareCanvas(box);
+        if (!cv) return;
+        const { svg, width, height, hover } = cv;
+        const data = [
+          { label: 'Compra única', value: 93208, pct: '96,99 %', fill: C.blue },
+          { label: 'Recurrentes (≥2 pedidos válidos)', value: 2888, pct: '3,01 %', fill: C.green }
+        ];
+        const legendH = 40;
+        const cx = width / 2;
+        const cy = (height - legendH) / 2 + 2;
+        const rOuter = Math.max(Math.min(width, height - legendH) / 2 - 4, 20);
+        const rInner = rOuter * 0.64;
+        const total = data.reduce((acc, d) => acc + d.value, 0);
+        let angle = -Math.PI / 2;
+        const polar = (r, a) => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+        data.forEach((d) => {
+          const sweep = (d.value / total) * Math.PI * 2;
+          const end = angle + sweep;
+          const large = sweep > Math.PI ? 1 : 0;
+          const [x1, y1] = polar(rOuter, angle);
+          const [x2, y2] = polar(rOuter, end);
+          const [x3, y3] = polar(rInner, end);
+          const [x4, y4] = polar(rInner, angle);
+          const path = svgEl('path', {
+            d: `M${x1},${y1} A${rOuter},${rOuter} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${rInner},${rInner} 0 ${large} 0 ${x4},${y4} Z`,
+            fill: d.fill, stroke: '#1E293B', 'stroke-width': 2
+          }, svg);
+          hover(path, `<strong>${d.label}</strong><br>${fmtEs(d.value, 0)} clientes (${d.pct})`);
+          angle = end;
+        });
+        svgText(svg, cx, cy + 2, '3,01 %', { 'text-anchor': 'middle', fill: C.greenLine, 'font-size': 20, 'font-weight': 700 });
+        svgText(svg, cx, cy + 20, 'recurrentes', { 'text-anchor': 'middle', 'font-size': 11 });
+        data.forEach((d, i) => {
+          const ly = height - legendH + 8 + i * 17;
+          const lx = Math.max(cx - 110, 4);
+          svgEl('circle', { cx: lx + 5, cy: ly, r: 5, fill: d.fill }, svg);
+          svgText(svg, lx + 16, ly + 4, `${d.label}: ${fmtEs(d.value, 0)} (${d.pct})`, { fill: C.text, 'font-size': 11 });
+        });
+      }
+
+      const chartRenderers = {
+        chartGrainTrap: drawGrain,
+        chartMonthly: drawMonthly,
+        chartAxisBar: drawAxis,
+        chartCustomersDonut: drawCustomers
+      };
+      Object.entries(chartRenderers).forEach(([id, draw]) => {
+        const box = document.getElementById(id);
+        if (!box) return;
+        charts[id] = { render: () => draw(box) };
+        charts[id].render();
+        if (typeof ResizeObserver !== 'undefined') {
+          new ResizeObserver(() => charts[id].render()).observe(box);
+        }
+      });
+      charts.grain = charts.chartGrainTrap;
+
+      const axisTitle = document.getElementById('axisChartTitle');
+      const axisBadge = document.getElementById('axisChartBadge');
+      document.querySelectorAll('#axisTabs .seg-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#axisTabs .seg-btn').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          axisKey = btn.dataset.axis;
+          axisTitle.textContent = axisData[axisKey].title;
+          axisBadge.textContent = axisData[axisKey].badge;
+          charts.chartAxisBar?.render();
+        });
+      });
     })();
   </script>
 </body>
