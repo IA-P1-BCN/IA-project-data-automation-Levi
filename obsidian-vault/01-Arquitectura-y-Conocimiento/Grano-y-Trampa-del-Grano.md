@@ -4,7 +4,7 @@ tipo: concept
 area: arquitectura
 estado: activo
 fecha_creacion: "2026-12-02"
-fecha_actualizacion: "2026-12-02"
+fecha_actualizacion: "2026-12-06"
 entrega_limite: "2026-12-08T23:59"
 tags:
   - grano
@@ -17,6 +17,8 @@ tags:
 
 > [!WARNING] La trampa del grano (~26% de inflación)
 > En Olist, un mismo pedido (`orders`, `99.441` filas) puede tener varios artículos (`order_items`, `112.650`), varios pagos (`order_payments`, `103.886`) y varias reseñas (`order_reviews`, `99.224`). Si se realiza un `JOIN` directo sin pre-agregar primero, cada pedido se multiplica por el producto cartesiano `artículos × pagos × reseñas` e infla la facturación alrededor de un **26%**.
+>
+> **Medición real (`2026-12-06`, `scripts/medir_trampa_grano.py`):** `SUM(order_payments)` = `R$ 16.008.872,12`; `orders × order_items × order_payments` = `R$ 20.308.134,71` (**+26,86 %**); añadiendo `order_reviews` = `R$ 20.416.842,54` (**+27,53 %**).
 
 ## ¿Qué es el grano y cómo se controla?
 

@@ -546,3 +546,27 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR de `docs/presentacion-correcciones-calidad` y ensayar la presentación sin conexión.
+
+---
+
+## 20. Entrada #19 — 2026-12-06 (Medición real de la trampa del grano contra MySQL local)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Comprobar contra la base real la cifra del JOIN directo de la presentación y corregir la codificación de la diapositiva 3 (rama `docs/presentacion-correcciones-calidad`).
+- **Contexto operativo:** MySQL `8.0.46` es una instalación portable en `%LOCALAPPDATA%\olist-mysql` (sin servicio de Windows ni entrada en `PATH`); el usuario lo arrancó con `mysqld.exe --defaults-file=...\my.ini --console` y verificó `99.441` pedidos.
+- **Hallazgos:**
+  - `R$ 20.171.178,87` no corresponde a ningún cruce reproducible. Medido con importes `DECIMAL(14, 2)`: `orders × order_items × order_payments` = `R$ 20.308.134,71` (`+26,86 %`); con `LEFT JOIN order_reviews` = `R$ 20.416.842,54` (`+27,53 %`).
+  - `my.ini` y el esquema `olist` usan `utf8mb4_unicode_ci`: el cambio anterior de la diapositiva 3 a `utf8mb4` era incorrecto.
+- **Acciones realizadas:**
+  - Nuevo `scripts/medir_trampa_grano.py` (solo lectura) para reproducir la medición.
+  - Presentación: gráfico, simulador, notas del ponente y pie con la fuente usan `R$ 20,31M` / `+26,9 %`; restaurado `utf8mb4_unicode_ci`.
+  - Nota [[Grano-y-Trampa-del-Grano]] y daily `2026-12-06` actualizados.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\python.exe scripts/medir_trampa_grano.py` contra MySQL local → cifras anteriores.
+  - Navegador integrado (`1366×768`): diapositiva 4 con `R$ 20,31M` y `+26,9 %`.
+  - Ruff, `scripts/ci_audit.py` y `unittest` (ver PR `#83`).
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` para `2026-12-08`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR `#83`; apagar MySQL con `mysqladmin shutdown` al terminar la sesión.

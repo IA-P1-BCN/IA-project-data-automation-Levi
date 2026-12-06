@@ -1173,7 +1173,7 @@
                 El cargador <span class="mono">scripts/load_olist_mysql.py</span> importa los 9 CSVs de Kaggle en bloques (<span class="mono">chunksize=10.000</span>):
               </p>
               <ul style="font-size:0.78rem;color:#CBD5E1;padding-left:16px;display:flex;flex-direction:column;gap:4px;">
-                <li>Juego de caracteres <span class="mono">utf8mb4</span></li>
+                <li>Codificación <span class="mono">utf8mb4_unicode_ci</span></li>
                 <li>Claves e IDs en <span class="mono">VARCHAR(64)</span></li>
                 <li><strong>13 índices</strong> (<span class="mono">idx_*</span>) sobre FKs y fechas</li>
                 <li>Verificación automática <span class="mono">orders = 99.441</span></li>
@@ -1196,7 +1196,7 @@
 
     <!-- SLIDE 4: LA TRAMPA DEL GRANO (SIMULADOR INTERACTIVO) -->
     <section class="slide" id="slide-4" data-title="La Trampa del Grano"
-      data-notes="Esta es la diapositiva conceptual más importante del proyecto. Si un pedido tiene 3 artículos, 2 pagos y 2 reseñas, un JOIN directo genera 12 filas y multiplica el total pagado. Aquí podemos alternar en vivo entre el enfoque erróneo y nuestra solución con CTEs pre-agregadas.">
+      data-notes="Esta es la diapositiva conceptual más importante del proyecto. Si un pedido tiene 3 artículos, 2 pagos y 2 reseñas, un JOIN directo genera 12 filas y multiplica el total pagado. Medido sobre la base real: cruzar orders con order_items y order_payments sin pre-agregar suma R$ 20,31M frente a los R$ 16,01M reales, un 26,9% de inflación (27,5% si se añaden las reseñas). Aquí podemos alternar en vivo entre el enfoque erróneo y nuestra solución con CTEs pre-agregadas.">
       <div class="slide-inner">
         <div class="slide-header" data-animate data-delay="1">
           <div>
@@ -1218,7 +1218,7 @@
             <div class="card" id="grainScenarioCard" style="border-top:2px solid var(--danger);">
               <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
                 <span style="font-weight:700;font-size:0.95rem;" id="grainTitle">Producto Cartesiano en SQL</span>
-                <span class="badge badge-red" id="grainBadge">FALLO · Inflación +26%</span>
+                <span class="badge badge-red" id="grainBadge">FALLO · Inflación +26,9%</span>
               </div>
               <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:12px;" id="grainDesc">
                 Al cruzar <span class="mono">orders</span> directamente con <span class="mono">order_items</span> (3 art.), <span class="mono">order_payments</span> (2 pagos) y <span class="mono">order_reviews</span> (2 reseñas), un único pedido se multiplica en <strong>3 × 2 × 2 = 12 filas</strong> y cada pago se suma 6 veces.
@@ -1230,7 +1230,7 @@
                 </div>
                 <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-subtle);border-radius:10px;padding:10px;">
                   <div style="font-size:0.71rem;color:var(--text-muted);">Total Pagado Calculado</div>
-                  <div class="tabular" style="font-size:1.15rem;font-weight:700;color:#FCA5A5;" id="grainTotalSim">~R$ 20,17M</div>
+                  <div class="tabular" style="font-size:1.15rem;font-weight:700;color:#FCA5A5;" id="grainTotalSim">~R$ 20,31M</div>
                 </div>
                 <div style="background:rgba(15,23,42,0.8);border:1px solid var(--border-subtle);border-radius:10px;padding:10px;">
                   <div style="font-size:0.71rem;color:var(--text-muted);">Estado <span class="mono">olist_ETL.py</span></div>
@@ -1256,8 +1256,11 @@
               <span class="badge badge-blue tabular">Real: R$ 16.008.872,12</span>
             </div>
             <div class="chart-box-tall">
-              <div class="svg-chart" id="chartGrainTrap" aria-label="Total pagado: control MySQL R$ 16,01M frente a R$ 20,17M con JOIN directo (+26%)"></div>
+              <div class="svg-chart" id="chartGrainTrap" aria-label="Total pagado: control MySQL R$ 16,01M frente a R$ 20,31M con JOIN directo orders, order_items y order_payments (+26,9%)"></div>
             </div>
+            <p style="font-size:0.72rem;color:var(--text-dim);margin-top:8px;">
+              Medido en MySQL con <span class="mono">scripts/medir_trampa_grano.py</span>: <span class="mono">orders × order_items × order_payments</span> = R$ 20.308.134,71 (+26,9%); añadiendo <span class="mono">order_reviews</span>, R$ 20.416.842,54 (+27,5%).
+            </p>
           </div>
         </div>
       </div>
@@ -2207,11 +2210,11 @@ vendedores             |    3,095 |      0 | ingresos_productos |     0.0000 | v
         } else {
           grainTitle.textContent = 'Producto Cartesiano en SQL';
           grainBadge.className = 'badge badge-red';
-          grainBadge.textContent = 'FALLO · Inflación +26%';
+          grainBadge.textContent = 'FALLO · Inflación +26,9%';
           grainDesc.innerHTML = 'Al cruzar <span class="mono">orders</span> directamente con <span class="mono">order_items</span> (3 art.), <span class="mono">order_payments</span> (2 pagos) y <span class="mono">order_reviews</span> (2 reseñas), un único pedido se multiplica en <strong>3 × 2 × 2 = 12 filas</strong> y cada pago se suma 6 veces.';
           grainRowsEx.textContent = '12 filas';
           grainRowsEx.style.color = '#FCA5A5';
-          grainTotalSim.textContent = '~R$ 20,17M';
+          grainTotalSim.textContent = '~R$ 20,31M';
           grainTotalSim.style.color = '#FCA5A5';
           grainEtlState.textContent = 'GrainValidationError';
           grainEtlState.style.color = '#FCA5A5';
@@ -2305,8 +2308,8 @@ vendedores             |    3,095 |      0 | ingresos_productos |     0.0000 | v
         const cv = prepareCanvas(box);
         if (!cv) return;
         const { svg, width, height, hover } = cv;
-        const values = grainIsGood ? [16008872.12, 16008872.12] : [16008872.12, 20171178.87];
-        const labels = ['MySQL Control (Real)', grainIsGood ? 'Pipeline con CTEs (Validado)' : 'JOIN Directo (Inflado ~26%)'];
+        const values = grainIsGood ? [16008872.12, 16008872.12] : [16008872.12, 20308134.71];
+        const labels = ['MySQL Control (Real)', grainIsGood ? 'Pipeline con CTEs (Validado)' : 'JOIN Directo items × pagos'];
         const fills = [C.blue, grainIsGood ? C.green : C.red];
         const strokes = [C.blueLine, grainIsGood ? C.greenLine : C.redLine];
         const m = { l: 64, r: 16, t: 30, b: 34 };
