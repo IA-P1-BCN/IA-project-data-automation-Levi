@@ -229,22 +229,52 @@ QUERIES_DIR=queries
 
 > 🔒 **Seguridad:** `.env`, `kaggle/` y `output/` están excluidos en `.gitignore`. Nunca subas credenciales ni artefactos generados al historial de Git.
 
-### 3. Crear la base de datos y cargar Olist desde Kaggle
+### 3. Arrancar y apagar MySQL
+
+El proyecto usa un **MySQL `8.0.46` local y portable** (ZIP descomprimido en `%LOCALAPPDATA%\olist-mysql`): no es un servicio de Windows ni está en el `PATH`, así que **hay que arrancarlo a mano antes de `python main.py` o del botón «Re-ejecutar ETL»** y apagarlo al terminar. Su configuración está en `%LOCALAPPDATA%\olist-mysql\my.ini` (`port=3306`, `bind-address=127.0.0.1`, `utf8mb4` / `utf8mb4_unicode_ci`), coherente con `DB_HOST`/`DB_PORT` del `.env`.
+
+**Encender** (en una terminal propia, que debe quedar abierta mientras se use la base de datos):
+
+```powershell
+& "$env:LOCALAPPDATA\olist-mysql\mysql-8.0.46-winx64\bin\mysqld.exe" --defaults-file="$env:LOCALAPPDATA\olist-mysql\my.ini" --console
+```
+
+Está listo cuando la consola muestra `ready for connections ... port: 3306`.
+
+**Comprobar** (desde otra terminal; pide la contraseña de `DB_USER`):
+
+```powershell
+& "$env:LOCALAPPDATA\olist-mysql\mysql-8.0.46-winx64\bin\mysql.exe" -u root -p -e "SELECT COUNT(*) FROM olist.orders;"
+```
+
+Debe devolver `99441`. La opción `-e` ejecuta la consulta y sale; para una sesión interactiva (prompt `mysql>`) omite `-e` y escribe las sentencias SQL ahí, no en PowerShell.
+
+**Apagar** de forma ordenada al terminar:
+
+```powershell
+& "$env:LOCALAPPDATA\olist-mysql\mysql-8.0.46-winx64\bin\mysqladmin.exe" -u root -p shutdown
+```
+
+La terminal de `mysqld.exe` se cierra sola al completar el apagado. Evita cerrarla a mano: un cierre brusco obliga a InnoDB a recuperarse en el siguiente arranque.
+
+> 💡 Si `mysql` «no se reconoce como cmdlet», es lo esperado: no está en el `PATH`; usa las rutas completas de arriba. Con MySQL instalado como servicio (MySQL Installer) se usaría `net start MySQL80` / `net stop MySQL80` desde una terminal de administrador.
+
+### 4. Crear la base de datos y cargar Olist desde Kaggle
 
 1. Descarga el dataset [Brazilian E-Commerce Public Dataset by Olist](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) y descomprímelo dentro de `kaggle/`.
 2. Crea la base de datos en MySQL:
    ```sql
-   CREATE DATABASE olist CHARACTER SET utf8mb4;
+   CREATE DATABASE olist CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
    ```
 3. Carga las 9 tablas (`VARCHAR` indexables + 13 índices no únicos) y verifica automáticamente los `99.441` pedidos:
    ```powershell
    python scripts/load_olist_mysql.py --kaggle-dir kaggle
    ```
 
-### 4. Ejecutar el pipeline y abrir el dashboard
+### 5. Ejecutar el pipeline y abrir el dashboard
 
 ```powershell
-# 1. Extraer desde MySQL, validar grano/reconciliación y generar output/*.csv
+# 1. Con MySQL arrancado (paso 3): extraer, validar grano/reconciliación y generar output/*.csv
 python main.py
 
 # 2. Abrir el dashboard interactivo en Streamlit

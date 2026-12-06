@@ -591,3 +591,41 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR `#83` y después el de esta validación; ejecutar `T-19` (demo y entrega) el `2026-12-08`.
+
+---
+
+## 22. Entrada #21 — 2026-12-06 (Pulido visual del dashboard tras la prueba de demo)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Corregir los detalles visuales detectados al probar la demo en `1366×768` (rama `fix/dashboard-pulido-demo`).
+- **Acciones realizadas:**
+  - KPIs: tamaño del valor relativo al ancho de la tarjeta (`cqi`) y padding duplicado eliminado; etiquetas en dos líneas en lugar de `…`.
+  - Plotly: título anclado arriba y margen para la leyenda; títulos acortados (tests actualizados); barras de color horizontales bajo el eje en los dos gráficos de barras y en la dispersión de vendedores.
+  - Tabla Resumen: separadores españoles mediante `pandas.Styler` (`localize_summary_table()`), conservando valores numéricos para ordenar; `ProgressColumn` → `NumberColumn` porque ignora el `Styler`.
+  - Mensaje del botón ETL con coma decimal (`ETL actualizado en 1,50 s.`, test actualizado).
+  - Tiempo y Logística: ocultos los meses con menos del `5 %` del volumen mediano, con nota que los lista.
+  - [[Dashboard-Streamlit]] y daily `2026-12-06` actualizados.
+- **Verificaciones ejecutadas:**
+  - Navegador integrado a `1366×768` y `1920×1080`: sin valores truncados ni solapes; servidor sin errores tras la corrección.
+  - Ruff `check` y `format --check`, `scripts/ci_audit.py`, `unittest` (`50` OK) y `scripts/validacion_cruzada.py` (`23/23`).
+- **Estado del proyecto:** `21/22` tareas `done`; `T-19` `ready`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR; ensayar la demo y entregar (`T-19`) antes del `2026-12-08 23:59`.
+
+---
+
+## 23. Entrada #22 — 2026-12-06 (README: encendido y apagado de MySQL)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Documentar en el `README.md` cómo encender, comprobar y apagar el MySQL local portable (petición del usuario).
+- **Acciones realizadas:**
+  - Nuevo paso `### 3. Arrancar y apagar MySQL` en la sección 6 del `README.md`: `mysqld.exe --defaults-file=...my.ini --console`, comprobación con `mysql.exe -e` (y aviso de que `-e` sale al terminar), apagado con `mysqladmin.exe shutdown` y nota sobre el error «no se reconoce» (no está en el `PATH`). Pasos siguientes renumerados (`4` y `5`).
+  - `CREATE DATABASE` del README con `COLLATE utf8mb4_unicode_ci`, igual que `my.ini`.
+  - Añadido en la rama del PR `#87` para no generar conflictos en este registro ni en el daily.
+- **Verificaciones ejecutadas:** rutas de `mysqld.exe`, `mysql.exe` y `mysqladmin.exe` comprobadas en `%LOCALAPPDATA%\olist-mysql`; `scripts/ci_audit.py` superado.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR `#87`; ensayar la demo y entregar (`T-19`).
