@@ -549,6 +549,7 @@ def render_sidebar_controls(
     if st.sidebar.button("Re-ejecutar ETL", icon=":material/refresh:", width="stretch", key="btn_rerun_etl"):
         with st.sidebar:
             with st.spinner("Ejecutando extracción y validación de grano desde MySQL..."):
+                engine = None
                 try:
                     config = get_config()
                     engine = get_engine(config)
@@ -563,6 +564,10 @@ def render_sidebar_controls(
                     # st.rerun() descarta lo renderizado: el mensaje se muestra en la siguiente ejecución
                     st.session_state["etl_success_message"] = f"ETL actualizado en {report['duration_seconds']:.2f} s."
                     st.rerun()
+                finally:
+                    # Cada clic crea un Engine nuevo: cerrar su pool evita acumular conexiones abiertas a MySQL
+                    if engine is not None:
+                        engine.dispose()
 
     with st.sidebar:
         render_methodology_expander()
