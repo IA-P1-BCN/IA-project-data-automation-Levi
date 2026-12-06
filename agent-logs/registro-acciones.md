@@ -570,3 +570,24 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR `#83`; apagar MySQL con `mysqladmin shutdown` al terminar la sesión.
+
+---
+
+## 21. Entrada #20 — 2026-12-06 (Validación final cruzada 1:1 MySQL = CSV = Dashboard)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Ejecutar por adelantado la validación final cruzada (`T-18`) aprovechando MySQL local arrancado, en la rama `chore/T-18-validacion-cruzada-final` (creada sobre la rama del PR `#83`).
+- **Acciones realizadas:**
+  - `python main.py` contra MySQL `8.0.46` local → exit `0` en `42,55 s`; `output/*.csv` regenerados con los mismos tamaños que el `2026-12-03`.
+  - Nuevo `scripts/validacion_cruzada.py`: SQL de control independiente de `queries/*.sql`, agregación pandas de los CSV y lectura de los `st.metric` del dashboard sin filtros con `AppTest`.
+  - Resultado: `23/23` comprobaciones correctas. Primera ejecución con `22/23`: la reseña media difería `2e-5` por el `ROUND(AVG(review_score), 2)` por pedido de `entregas_retrasos.sql`; tolerancia fijada en `0,005` (media unidad del valor mostrado) y documentada.
+  - `T-18.md` con criterios marcados, acta y estado `in-review`; acta firmada en el daily `2026-12-08`; `MOC-Tareas-y-Kanban` y daily `2026-12-06` actualizados.
+- **Observación menor:** `mysql.connector` emite líneas `INFO` de su plugin de autenticación en la salida de `main.py` (ruido cosmético, no corregido).
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\python.exe scripts/validacion_cruzada.py` → exit `0`, `23/23`.
+  - Ruff, `scripts/ci_audit.py` y `unittest` (ver PR).
+- **Estado del proyecto:** `20/22` `done`, `T-18` `in-review` (pendiente de merge), `T-19` `ready`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR `#83` y después el de esta validación; ejecutar `T-19` (demo y entrega) el `2026-12-08`.
