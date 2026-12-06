@@ -1533,7 +1533,16 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _configure_utf8_output() -> None:
+    """Fuerza UTF-8 en stdout/stderr: en Windows la salida redirigida usa cp1252 y rompe con acentos o '→'."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+
 def main(argv: list[str] | None = None) -> int:
+    _configure_utf8_output()
     parser = build_arg_parser()
     args = parser.parse_args(argv)
 
