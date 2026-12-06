@@ -416,3 +416,26 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** revisar `docs/presentacion.html` en el navegador y, si el usuario lo confirma, hacer commit, `git push` y abrir Pull Request hacia `main`.
+
+---
+
+## 15. Entrada #14 — 2026-12-06 (Mejora integral de `README.md` en rama temática)
+
+- **Fecha/Hora:** `2026-12-06 14:40` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Mejorar íntegramente el `README.md` principal del proyecto en una rama temática creada según las convenciones de GitHub Flow (`docs/mejora-readme-proyecto`), reflejando la arquitectura vigente, las métricas 1:1 verificadas, el dashboard Dark Mode responsive, `docs/presentacion.html`, los workflows CI/CD y el Segundo Cerebro en Obsidian.
+- **Acciones realizadas:**
+  - Creación de la rama temática `docs/mejora-readme-proyecto` desde `main` (`d46e85d`).
+  - Reescritura mejorada de `README.md` incluyendo: badges de estado y stack, tabla de contenidos, diagrama Mermaid del pipeline, códigos de salida de `main.py` (`0`–`4`), control del grano y matriz de reconciliación 1:1 verificada (`MySQL = output/*.csv = Dashboard`), detalle de filtros por grano, pestañas Dark Mode con `st.grid`, subsección para `docs/presentacion.html`, árbol actualizado del repositorio, guía de instalación/ejecución, QA Gate local, resumen de los 4 workflows CI/CD y enlaces al Segundo Cerebro (`obsidian-vault/`).
+  - Actualización de `obsidian-vault/04-Dailies/2026-12-06.md` (sin alterar frontmatter ni `AUTO-ACTIVITY`) y registro de esta Entrada #14 en `agent-logs/registro-acciones.md`.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`: `55` notas YAML unificadas, `0` wikilinks rotos, `0` secretos)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK`
+- **Archivos creados/modificados:**
+  - Modificados (`3`): `README.md`, `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** rama `docs/mejora-readme-proyecto` con commit local limpio sobre `main @ d46e85d`; batería QA completa en verde (`48/48` tests, `6/6` auditoría CI, Ruff OK).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** si el usuario lo confirma, ejecutar `git push -u origin docs/mejora-readme-proyecto` y abrir Pull Request hacia `main`.
