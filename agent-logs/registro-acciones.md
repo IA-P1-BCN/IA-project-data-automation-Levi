@@ -390,3 +390,29 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** revisar/fusionar el nuevo PR de `feat/dashboard-responsive-st-grid` en `main` tras los checks de CI y completar `T-18` y `T-19` antes del `2026-12-08 23:59`.
+
+---
+
+## 14. Entrada #13 — 2026-12-06 (Diseño de presentación HTML ejecutiva del proyecto)
+
+- **Fecha/Hora:** `2026-12-06 02:05` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Diseñar y entregar una presentación web HTML5/CSS3/JavaScript profesional y autocontenida sobre el proyecto Olist Data Automation en la rama temática `feat/presentacion-html-proyecto`.
+- **Acciones realizadas:**
+  - Creación de la rama `feat/presentacion-html-proyecto` desde `main` (`ca4525c`).
+  - Creación de `docs/presentacion.html` (12 diapositivas interactivas con estética Executive Dark Mode alineada con `.streamlit/config.toml`, tipografía Google Fonts `Plus Jakarta Sans`/`Inter`/`JetBrains Mono`, **Chart.js 4.4.7** y **Lucide Icons** con degradación segura offline).
+  - Inclusión de simulador interactivo de la Trampa del Grano (~26% de inflación vs CTEs pre-agregadas), visor de código con pestañas (`queries/entregas_retrasos.sql`, `src/olist_ETL.py`, salida `python main.py`), gráficos con datos reales verificados de `output/*.csv` (tendencia mensual `2017-01`..`2018-08`, Top 8 Estados/Categorías y donut de recurrencia de clientes), vista general en cuadrícula (`G`/`Esc`), notas del ponente (`N`), pantalla completa (`F`) y modo impresión/PDF.
+  - Actualización de `obsidian-vault/04-Dailies/2026-12-06.md` y registro de esta Entrada #13 en `agent-logs/registro-acciones.md`.
+- **Verificaciones ejecutadas:**
+  - Validación de estructura en `docs/presentacion.html`: `12/12` diapositivas, `12/12` bloques `data-notes`, `4` lienzos `<canvas>` de Chart.js (`chartGrainTrap`, `chartMonthly`, `chartAxisBar`, `chartCustomersDonut`) y parser HTML sin errores.
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`: `55` notas YAML unificadas, `0` wikilinks rotos, `0` secretos)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK`
+- **Archivos creados/modificados:**
+  - Creado (`1`): `docs/presentacion.html`.
+  - Modificados (`2`): `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** rama `feat/presentacion-html-proyecto` lista para revisión/PR hacia `main`; `20/22` tareas `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19` para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** revisar `docs/presentacion.html` en el navegador y, si el usuario lo confirma, hacer commit, `git push` y abrir Pull Request hacia `main`.
