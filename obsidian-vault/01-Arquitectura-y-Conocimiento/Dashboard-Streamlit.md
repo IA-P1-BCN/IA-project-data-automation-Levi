@@ -63,7 +63,14 @@ Encabezado ejecutivo compacto con 5 tarjetas `st.metric(..., border=True, height
    - Cuadrícula responsive `st.grid(3, min_column_width=305)` (o `2` si no hay scatter activo, `height=410`): Top 15 categorías con `ticktext` limpio sin `_` (`format_category_label`), Top 15 vendedores con tooltip completo (ID, ciudad, UF, facturación, pedidos, unidades y `%` retraso) y dispersión (`px.scatter`, `size_max=30`, opacidad `0.72`) con línea promedio de retraso (`add_hline`).
 5. **`Tabla Resumen` (`render_summary_table_tab` — Extra P2):**
    - Selector `summary_view_selector` con 4 vistas: `Resumen por Estado (UF)`, `Resumen por Categoría`, `Top Vendedores` (top 500) y `Detalle de Pedidos (muestra hasta 5.000 filas)`.
-   - Tabla interactiva `st.dataframe(..., height=360, column_config=_build_summary_column_config(...), hide_index=True)` con scroll interno, encabezados en español, formato `R$ %,.2f`, separadores `%,d` y `ProgressColumn` en reseñas y `% Retraso`, más descarga directa en CSV UTF-8 (`st.download_button`).
+   - Tabla interactiva `st.dataframe(..., height=360, column_config=_build_summary_column_config(...), hide_index=True)` con scroll interno, encabezados en español y números con convención española (`R$ 5.878.935,99`, `41.746`, `4,17 / 5`), más descarga directa en CSV UTF-8 (`st.download_button`). `st.column_config` solo admite printf anglosajón (`%,d` → `1,234`) o el locale del navegador, así que `localize_summary_table()` traduce cada `format` printf a un formateador de un `pandas.Styler` y retira el `format` de la columna (que tendría prioridad); los valores siguen siendo numéricos y la ordenación es correcta. Reseña y `% Retraso` pasan de `ProgressColumn` a `NumberColumn`: la barra de progreso siempre aplica su propio printf e ignora el `Styler`.
+
+### Legibilidad en portátil (`1366×768`)
+
+- Valores KPI con `font-size: clamp(0.92rem, 9.6cqi, 1.42rem)` y `container-type: inline-size` en la tarjeta: escalan con el ancho real de la tarjeta (no con el viewport) y `R$ 15.739.137,01` cabe sin `…`. Las etiquetas largas pasan a dos líneas.
+- Títulos Plotly anclados arriba (`yref="container"`) y, con leyenda horizontal, margen superior de `68 px`: título y leyenda ya no se solapan. Títulos acortados para que quepan en columnas de `~285 px`.
+- Barras de color de vendedores/categorías en horizontal bajo el eje (`horizontal_colorbar()`, longitud fija en píxeles): en vertical tapaban las etiquetas de valor de las barras.
+- Tiempo y Logística oculta los meses con menos del `5 %` del volumen mensual mediano (`2016-09`, `2016-12`, `2018-09`, `2018-10` sin filtros): con un puñado de pedidos el `% de retraso` saltaba a `100 %`. Una nota bajo los gráficos lista los meses ocultos; los KPI y la tabla resumen los siguen incluyendo.
 
 ## Automatización desde la interfaz (Extra P2)
 

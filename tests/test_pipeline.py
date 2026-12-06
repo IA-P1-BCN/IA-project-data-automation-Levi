@@ -632,7 +632,7 @@ class TestStreamlitDashboard(unittest.TestCase):
 
                 self.assertFalse(at.exception)
                 success_texts = [element.value for element in at.sidebar.success]
-                self.assertIn("ETL actualizado en 1.50 s.", success_texts)
+                self.assertIn("ETL actualizado en 1,50 s.", success_texts)
                 # El pool de conexiones del Engine creado por el clic se cierra
                 fake_engine.dispose.assert_called_once()
 
@@ -837,14 +837,14 @@ class TestStreamlitDashboard(unittest.TestCase):
                     titles[fig.layout.title.text] = fig
 
                 # Mapa Dark Mode
-                geo = titles["Mapa de Brasil: facturación por estado (UF)"].layout.geo
+                geo = titles["Mapa: facturación por estado (UF)"].layout.geo
                 self.assertEqual(geo.bgcolor, "rgba(0,0,0,0)")
                 self.assertEqual(geo.landcolor, "#1E293B")
                 self.assertEqual(geo.lakecolor, "#0B0F19")
                 self.assertEqual(geo.subunitcolor, "#334155")
 
                 # Histograma clientes con líneas Media y Mediana
-                hist_fig = titles["Distribución de gasto acumulado por cliente (hasta P99)"]
+                hist_fig = titles["Gasto acumulado por cliente (hasta P99)"]
                 ann_texts = [ann.text for ann in hist_fig.layout.annotations]
                 self.assertTrue(any(t.startswith("Media:") for t in ann_texts))
                 self.assertTrue(any(t.startswith("Mediana:") for t in ann_texts))
@@ -855,22 +855,22 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertIn("Rio de Janeiro (RJ)", list(city_fig.data[0].y))
 
                 # Categorías con ticktext limpio sin guiones bajos
-                cat_fig = titles["Top 15 categorías por ingresos de producto"]
+                cat_fig = titles["Top 15 categorías por ingresos"]
                 self.assertIn("Computers Accessories", list(cat_fig.layout.yaxis.ticktext))
                 self.assertIn("Bed Bath Table", list(cat_fig.layout.yaxis.ticktext))
 
                 # Tiempo y Logística: líneas spline y leyenda arriba a la izquierda
-                trend_fig = titles["Evolución mensual de facturación y volumen de pedidos"]
+                trend_fig = titles["Facturación y pedidos por mes"]
                 self.assertEqual(trend_fig.data[1].line.shape, "spline")
                 self.assertEqual(trend_fig.layout.legend.x, 0)
-                delay_fig = titles["Tendencia mensual de retrasos y tiempo medio de entrega"]
+                delay_fig = titles["Retrasos y días de entrega por mes"]
                 self.assertEqual(delay_fig.data[0].line.shape, "spline")
                 self.assertEqual(delay_fig.data[1].line.shape, "spline")
 
                 # Vendedores: tooltip con ID completo y línea promedio en scatter
-                sellers_fig = titles["Top 15 vendedores por ingresos de producto"]
+                sellers_fig = titles["Top 15 vendedores por ingresos"]
                 self.assertEqual(sellers_fig.data[0].customdata[-1][0], "sell-1")
-                scatter_fig = titles["Desempeño de vendedores (>= 5 pedidos): volumen vs % de retraso"]
+                scatter_fig = titles["Volumen vs % retraso (≥ 5 pedidos)"]
                 self.assertTrue(any("Promedio retraso:" in (ann.text or "") for ann in scatter_fig.layout.annotations))
 
     def test_summary_table_all_views_render_with_column_config(self) -> None:

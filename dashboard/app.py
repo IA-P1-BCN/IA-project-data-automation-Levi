@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +13,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import streamlit as st
 from dotenv import load_dotenv
+from pandas.io.formats.style import Styler
 from plotly.subplots import make_subplots
 from sqlalchemy.exc import SQLAlchemyError
 
@@ -150,9 +152,12 @@ def inject_executive_styles() -> None:
             background: linear-gradient(180deg, #131C2E 0%, {PALETTE["surface"]} 100%);
             border: 1px solid {PALETTE["border"]};
             border-radius: 10px;
-            padding: 0.58rem 0.85rem;
+            /* `border=True` ya añade padding interior: aquí solo un margen fino */
+            padding: 0.3rem 0.35rem;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
             transition: border-color 0.18s ease, transform 0.18s ease;
+            /* El valor escala con el ancho real de la tarjeta (unidades cqi), no con el viewport */
+            container-type: inline-size;
         }}
         [data-testid="stMetric"]:hover {{
             border-color: {PALETTE["border_strong"]};
@@ -163,13 +168,18 @@ def inject_executive_styles() -> None:
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.04em;
-            white-space: nowrap;
-            overflow: hidden;
-            text-overflow: ellipsis;
+            /* Etiquetas largas en dos líneas en lugar de cortarse con "…" */
+            white-space: normal;
+            line-height: 1.25;
+        }}
+        [data-testid="stMetricLabel"] p {{
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
         }}
         [data-testid="stMetricValue"] {{
             color: {PALETTE["text"]};
-            font-size: clamp(1.05rem, 1.38vw, 1.42rem);
+            font-size: clamp(0.92rem, 9.6cqi, 1.42rem);
             font-variant-numeric: tabular-nums;
             font-weight: 700;
             letter-spacing: -0.02em;
@@ -233,7 +243,7 @@ def inject_executive_styles() -> None:
         /* Ajustes responsivos para pantallas medianas y móviles */
         @media (max-width: 1280px) {{
             [data-testid="stMetric"] {{
-                padding: 0.5rem 0.7rem;
+                padding: 0.25rem 0.3rem;
             }}
             [data-baseweb="tab"] {{
                 padding: 0.32rem 0.65rem;
@@ -319,6 +329,30 @@ def format_category_label(category: str) -> str:
     return " ".join(word.capitalize() for word in words)
 
 
+COLORBAR_BOTTOM_MARGIN = 80
+
+
+def horizontal_colorbar(title: str) -> dict[str, Any]:
+    """Barra de color horizontal bajo el título del eje X (requiere `COLORBAR_BOTTOM_MARGIN`).
+
+    En vertical, a la derecha, tapaba las etiquetas de valor de las barras en pantallas de 1366 px.
+    """
+    return dict(
+        title=dict(text=title, side="right", font=dict(color=PALETTE["muted"], size=10)),
+        orientation="h",
+        # Longitud fija en píxeles: en barras horizontales el área de trazado es estrecha (las
+        # etiquetas del eje Y ocupan la izquierda) y una fracción la dejaría ilegible
+        x=0.5,
+        xanchor="center",
+        y=-0.19,
+        yanchor="top",
+        lenmode="pixels",
+        len=150,
+        thickness=8,
+        tickfont=dict(color=PALETTE["muted"], size=9),
+    )
+
+
 def apply_executive_plotly_layout(
     fig: go.Figure,
     title: str,
@@ -329,7 +363,8 @@ def apply_executive_plotly_layout(
     margin: dict[str, int] | None = None,
 ) -> go.Figure:
     """Aplica la plantilla visual ejecutiva Dark Mode y autoajuste a cualquier figura Plotly."""
-    resolved_margin = margin or dict(l=12, r=16, t=50 if legend_top_left else 40, b=16)
+    # Con leyenda arriba, el margen superior aloja título (fila 1) y leyenda (fila 2) sin solaparse
+    resolved_margin = margin or dict(l=12, r=16, t=68 if legend_top_left else 40, b=16)
     legend_cfg = (
         dict(
             orientation="h",
@@ -358,6 +393,11 @@ def apply_executive_plotly_layout(
             text=title,
             x=0,
             xanchor="left",
+            # Título anclado al borde superior de la figura: la leyenda horizontal queda debajo
+            yref="container",
+            y=1.0,
+            yanchor="top",
+            pad=dict(t=10),
             font=dict(size=14, color=PALETTE["text"], family=FONT_FAMILY),
         ),
         paper_bgcolor="rgba(0,0,0,0)",
@@ -425,6 +465,8 @@ def _delivered_mask(df_orders: pd.DataFrame) -> pd.Series:
 
 
 NON_BILLABLE_STATUSES = ("canceled", "unavailable")
+# Un mes entra en las series temporales si tiene al menos este % del volumen mensual mediano
+MIN_MONTH_VOLUME_SHARE = 0.05
 
 
 def _billable_mask(df_orders: pd.DataFrame) -> pd.Series:
@@ -562,7 +604,8 @@ def render_sidebar_controls(
                 else:
                     st.cache_data.clear()
                     # st.rerun() descarta lo renderizado: el mensaje se muestra en la siguiente ejecución
-                    st.session_state["etl_success_message"] = f"ETL actualizado en {report['duration_seconds']:.2f} s."
+                    duration = _format_decimal_es(report["duration_seconds"], 2)
+                    st.session_state["etl_success_message"] = f"ETL actualizado en {duration} s."
                     st.rerun()
                 finally:
                     # Cada clic crea un Engine nuevo: cerrar su pool evita acumular conexiones abiertas a MySQL
@@ -783,7 +826,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             )
             apply_executive_plotly_layout(
                 fig_hist,
-                "Distribución de gasto acumulado por cliente (hasta P99)",
+                "Gasto acumulado por cliente (hasta P99)",
                 height=355,
             )
             fig_hist.update_layout(yaxis_title="Número de clientes", bargap=0.06)
@@ -979,7 +1022,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             )
             apply_executive_plotly_layout(
                 fig_map,
-                "Mapa de Brasil: facturación por estado (UF)",
+                "Mapa: facturación por estado (UF)",
                 height=410,
                 margin=dict(l=6, r=6, t=42, b=6),
             )
@@ -1057,14 +1100,19 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
         st.info("No hay pedidos para construir la serie temporal con los filtros actuales.", icon=":material/info:")
         return
 
-    delivered_only = df_orders[_delivered_mask(df_orders)].copy()
-
     monthly_orders = (
         with_billable_revenue(df_orders)
         .groupby("mes_compra", as_index=False)
         .agg(facturacion=("facturacion", "sum"), pedidos=("order_id", "count"))
         .sort_values("mes_compra")
     )
+    # Los meses de arranque y cierre del dataset (sep–dic 2016, sep–oct 2018) tienen un puñado de
+    # pedidos: su % de retraso salta a 0 % o 100 % y distorsiona la tendencia. Se ocultan los meses
+    # con menos del 5 % del volumen mediano y se indica cuáles en una nota bajo los gráficos.
+    min_orders = max(1.0, MIN_MONTH_VOLUME_SHARE * float(monthly_orders["pedidos"].median()))
+    sparse_months = monthly_orders.loc[monthly_orders["pedidos"] < min_orders, "mes_compra"].tolist()
+    monthly_orders = monthly_orders[~monthly_orders["mes_compra"].isin(sparse_months)]
+    delivered_only = df_orders[_delivered_mask(df_orders) & ~df_orders["mes_compra"].isin(sparse_months)].copy()
     monthly_orders["facturacion_brl"] = monthly_orders["facturacion"].astype(float).map(format_brl)
     monthly_orders["pedidos_fmt"] = monthly_orders["pedidos"].astype(int).map(format_int)
 
@@ -1099,7 +1147,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
             )
             apply_executive_plotly_layout(
                 fig_trend,
-                "Evolución mensual de facturación y volumen de pedidos",
+                "Facturación y pedidos por mes",
                 height=410,
                 show_legend=True,
                 legend_top_left=True,
@@ -1170,7 +1218,7 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
                 )
                 apply_executive_plotly_layout(
                     fig_delay,
-                    "Tendencia mensual de retrasos y tiempo medio de entrega",
+                    "Retrasos y días de entrega por mes",
                     height=410,
                     show_legend=True,
                     legend_top_left=True,
@@ -1185,6 +1233,12 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
                     config=PLOTLY_CONFIG,
                     alt="Tendencia mensual del porcentaje de entregas con retraso y días medios de entrega",
                 )
+
+    if sparse_months:
+        st.caption(
+            f"Se ocultan {len(sparse_months)} meses con volumen residual (menos de {format_int(round(min_orders))} "
+            f"pedidos): {', '.join(sparse_months)}. Siguen incluidos en los KPI y en la tabla resumen."
+        )
 
 
 def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.DataFrame) -> None:
@@ -1248,9 +1302,9 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 max_cat_rev = float(cat_plot["ingresos_productos"].max()) if not cat_plot.empty else 1.0
                 apply_executive_plotly_layout(
                     fig_cat,
-                    "Top 15 categorías por ingresos de producto",
+                    "Top 15 categorías por ingresos",
                     height=410,
-                    margin=dict(l=8, r=58, t=42, b=16),
+                    margin=dict(l=8, r=58, t=42, b=COLORBAR_BOTTOM_MARGIN),
                 )
                 fig_cat.update_xaxes(range=[0, max(max_cat_rev * 1.24, 1.0)])
                 # Mantiene `categoria_en` como valor interno (compatibilidad de tests) y muestra Title Case sin `_`
@@ -1261,14 +1315,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     tickvals=cat_plot["categoria_en"].tolist(),
                     ticktext=cat_plot["categoria_label"].tolist(),
                 )
-                fig_cat.update_coloraxes(
-                    colorbar=dict(
-                        title="Reseña",
-                        thickness=10,
-                        len=0.68,
-                        tickfont=dict(color=PALETTE["muted"], size=9),
-                    )
-                )
+                fig_cat.update_coloraxes(colorbar=horizontal_colorbar("Reseña"))
                 st.plotly_chart(
                     fig_cat,
                     width="stretch",
@@ -1338,20 +1385,13 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 max_sel_rev = float(top_sellers["ingresos_productos"].max()) if not top_sellers.empty else 1.0
                 apply_executive_plotly_layout(
                     fig_sel,
-                    "Top 15 vendedores por ingresos de producto",
+                    "Top 15 vendedores por ingresos",
                     height=410,
-                    margin=dict(l=8, r=58, t=42, b=16),
+                    margin=dict(l=8, r=58, t=42, b=COLORBAR_BOTTOM_MARGIN),
                 )
                 fig_sel.update_xaxes(range=[0, max(max_sel_rev * 1.24, 1.0)])
                 fig_sel.update_yaxes(showgrid=False, title_text="")
-                fig_sel.update_coloraxes(
-                    colorbar=dict(
-                        title="% Ret.",
-                        thickness=10,
-                        len=0.68,
-                        tickfont=dict(color=PALETTE["muted"], size=9),
-                    )
-                )
+                fig_sel.update_coloraxes(colorbar=horizontal_colorbar("% Ret."))
                 st.plotly_chart(
                     fig_sel,
                     width="stretch",
@@ -1409,9 +1449,9 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 )
                 apply_executive_plotly_layout(
                     fig_scatter,
-                    "Desempeño de vendedores (>= 5 pedidos): volumen vs % de retraso",
+                    "Volumen vs % retraso (≥ 5 pedidos)",
                     height=410,
-                    margin=dict(l=10, r=14, t=42, b=16),
+                    margin=dict(l=10, r=14, t=42, b=COLORBAR_BOTTOM_MARGIN),
                 )
                 fig_scatter.add_hline(
                     y=avg_seller_delay,
@@ -1433,14 +1473,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     bgcolor="rgba(11, 15, 25, 0.80)",
                     borderpad=3,
                 )
-                fig_scatter.update_coloraxes(
-                    colorbar=dict(
-                        title="Reseña",
-                        thickness=10,
-                        len=0.68,
-                        tickfont=dict(color=PALETTE["muted"], size=9),
-                    )
-                )
+                fig_scatter.update_coloraxes(colorbar=horizontal_colorbar("Reseña"))
                 st.plotly_chart(
                     fig_scatter,
                     width="stretch",
@@ -1460,13 +1493,7 @@ def _build_summary_column_config(view_choice: str) -> dict[str, Any]:
             "facturacion_total": st.column_config.NumberColumn("Facturación total", format="R$ %,.2f"),
             "ticket_medio": st.column_config.NumberColumn("Ticket medio", format="R$ %,.2f"),
             "retrasos": st.column_config.NumberColumn("Retrasos", format="%,d"),
-            "resena_media": st.column_config.ProgressColumn(
-                "Reseña media",
-                format="%.2f / 5",
-                min_value=0.0,
-                max_value=5.0,
-                color="auto",
-            ),
+            "resena_media": st.column_config.NumberColumn("Reseña media", format="%.2f / 5"),
         }
     if view_choice == "Resumen por Categoría":
         return {
@@ -1475,13 +1502,7 @@ def _build_summary_column_config(view_choice: str) -> dict[str, Any]:
             "unidades_vendidas": st.column_config.NumberColumn("Unidades vendidas", format="%,d"),
             "ingresos_productos": st.column_config.NumberColumn("Ingresos productos", format="R$ %,.2f"),
             "ingresos_flete": st.column_config.NumberColumn("Ingresos flete", format="R$ %,.2f"),
-            "resena_media": st.column_config.ProgressColumn(
-                "Reseña media",
-                format="%.2f / 5",
-                min_value=0.0,
-                max_value=5.0,
-                color="auto",
-            ),
+            "resena_media": st.column_config.NumberColumn("Reseña media", format="%.2f / 5"),
         }
     if view_choice == "Top Vendedores":
         return {
@@ -1495,20 +1516,8 @@ def _build_summary_column_config(view_choice: str) -> dict[str, Any]:
             "ingresos_flete": st.column_config.NumberColumn("Ingresos flete", format="R$ %,.2f"),
             "ingresos_totales": st.column_config.NumberColumn("Ingresos totales", format="R$ %,.2f"),
             "precio_medio_item": st.column_config.NumberColumn("Precio medio ítem", format="R$ %,.2f"),
-            "pct_entregas_retraso": st.column_config.ProgressColumn(
-                "% Retraso",
-                format="%.2f %%",
-                min_value=0.0,
-                max_value=100.0,
-                color="auto-inverse",
-            ),
-            "review_score_medio": st.column_config.ProgressColumn(
-                "Reseña media",
-                format="%.2f / 5",
-                min_value=0.0,
-                max_value=5.0,
-                color="auto",
-            ),
+            "pct_entregas_retraso": st.column_config.NumberColumn("% Retraso", format="%.2f %%"),
+            "review_score_medio": st.column_config.NumberColumn("Reseña media", format="%.2f / 5"),
             "primera_venta": st.column_config.DatetimeColumn("Primera venta", format="DD/MM/YYYY"),
             "ultima_venta": st.column_config.DatetimeColumn("Última venta", format="DD/MM/YYYY"),
         }
@@ -1535,14 +1544,45 @@ def _build_summary_column_config(view_choice: str) -> dict[str, Any]:
         "metodo_pago_principal": st.column_config.TextColumn("Método pago"),
         "max_cuotas": st.column_config.NumberColumn("Máx. cuotas", format="%d"),
         "num_reviews": st.column_config.NumberColumn("Reseñas", format="%,d"),
-        "review_score_medio": st.column_config.ProgressColumn(
-            "Reseña media",
-            format="%.2f / 5",
-            min_value=0.0,
-            max_value=5.0,
-            color="auto",
-        ),
+        "review_score_medio": st.column_config.NumberColumn("Reseña media", format="%.2f / 5"),
     }
+
+
+def _format_decimal_es(value: float, decimals: int) -> str:
+    """Formatea un decimal con separador de miles `.` y decimal `,`."""
+    formatted = f"{value:,.{decimals}f}"
+    return formatted.replace(",", "X").replace(".", ",").replace("X", ".")
+
+
+# printf (sprintf-js) de `column_config` → formateador con convenciones españolas
+_SPANISH_PRINTF_FORMATTERS: dict[str, Callable[[float], str]] = {
+    "%,d": lambda v: format_int(int(v)),
+    "%d": lambda v: str(int(v)),
+    "%.1f": lambda v: _format_decimal_es(v, 1),
+    "R$ %,.2f": format_brl,
+    "%.2f / 5": lambda v: _format_decimal_es(v, 2) + " / 5",
+    "%.2f %%": lambda v: _format_decimal_es(v, 2) + " %",
+}
+
+
+def localize_summary_table(summary_df: pd.DataFrame, column_config: dict[str, Any]) -> tuple[Styler, dict[str, Any]]:
+    """Aplica separadores españoles a las columnas numéricas de la tabla resumen.
+
+    `st.column_config` solo admite printf con separadores anglosajones (`1,234.56`) o el locale
+    del navegador. Para mostrar `1.234,56` sin perder la ordenación numérica, el texto se genera
+    con un `Styler` y se retira el `format` de la columna (que tendría prioridad sobre él).
+    """
+    localized_config: dict[str, Any] = {}
+    formatters: dict[str, Callable[[float], str]] = {}
+    for column, config in column_config.items():
+        type_config = config.get("type_config", {})
+        formatter = _SPANISH_PRINTF_FORMATTERS.get(type_config.get("format") or "")
+        if column in summary_df.columns and formatter is not None:
+            formatters[column] = formatter
+            config = {**config, "type_config": {**type_config, "format": None}}
+        localized_config[column] = config
+    styler = summary_df.style.format(formatters, na_rep="—")
+    return styler, localized_config
 
 
 def render_summary_table_tab(
@@ -1621,9 +1661,10 @@ def render_summary_table_tab(
                 width="stretch",
             )
 
+        styled_df, column_config = localize_summary_table(summary_df, _build_summary_column_config(view_choice))
         st.dataframe(
-            summary_df,
-            column_config=_build_summary_column_config(view_choice),
+            styled_df,
+            column_config=column_config,
             width="stretch",
             height=360,
             hide_index=True,
