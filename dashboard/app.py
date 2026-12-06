@@ -92,7 +92,7 @@ BRAZIL_UF_COORDS: dict[str, tuple[str, float, float]] = {
 
 
 def inject_executive_styles() -> None:
-    """Inyecta CSS personalizado para jerarquía Dark Mode, tarjetas KPI, pestañas y sidebar."""
+    """Inyecta CSS personalizado y responsive para Dark Mode, KPIs, pestañas y sidebar."""
     st.html(
         f"""
         <style>
@@ -101,31 +101,56 @@ def inject_executive_styles() -> None:
             background-color: {PALETTE["bg"]};
             color: {PALETTE["text"]};
             font-family: {FONT_FAMILY};
+            overflow-x: hidden;
         }}
         [data-testid="stHeader"] {{
             background-color: rgba(11, 15, 25, 0.85);
             backdrop-filter: blur(8px);
         }}
+        [data-testid="stMainBlockContainer"] {{
+            gap: 0.5rem;
+        }}
 
-        /* Barra lateral diferenciada */
+        /* Cabecera ejecutiva compacta para aprovechar el viewport */
+        [data-testid="stMainBlockContainer"] h1 {{
+            font-size: clamp(1.15rem, 1.55vw, 1.48rem);
+            line-height: 1.2;
+            margin: 0;
+            letter-spacing: -0.02em;
+        }}
+        [data-testid="stMainBlockContainer"] > div > div > [data-testid="stCaptionContainer"] {{
+            margin-top: -0.25rem;
+            margin-bottom: 0.1rem;
+        }}
+
+        /* Barra lateral compacta y diferenciada */
         [data-testid="stSidebar"] {{
             background-color: {PALETTE["sidebar_bg"]};
             border-right: 1px solid {PALETTE["border"]};
+        }}
+        @media (min-width: 769px) {{
+            [data-testid="stSidebar"] {{
+                max-width: 268px;
+            }}
+        }}
+        [data-testid="stSidebar"] [data-testid="stVerticalBlock"] {{
+            gap: 0.45rem;
         }}
         [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h2,
         [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] h3 {{
             color: {PALETTE["text"]};
             letter-spacing: -0.01em;
+            margin: 0;
         }}
 
-        /* Tarjetas KPI y contenedores con borde sutil */
+        /* Tarjetas KPI compactas y responsivas */
         [data-testid="stMetric"],
         .st-key-kpi_row_primary [data-testid="stMetric"],
         .st-key-kpi_row_clients [data-testid="stMetric"] {{
             background: linear-gradient(180deg, #131C2E 0%, {PALETTE["surface"]} 100%);
             border: 1px solid {PALETTE["border"]};
             border-radius: 10px;
-            padding: 1rem 1.15rem;
+            padding: 0.58rem 0.85rem;
             box-shadow: 0 4px 14px rgba(0, 0, 0, 0.24);
             transition: border-color 0.18s ease, transform 0.18s ease;
         }}
@@ -134,16 +159,23 @@ def inject_executive_styles() -> None:
         }}
         [data-testid="stMetricLabel"] {{
             color: {PALETTE["muted"]};
-            font-size: 0.78rem;
+            font-size: 0.71rem;
             font-weight: 600;
             text-transform: uppercase;
             letter-spacing: 0.04em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }}
         [data-testid="stMetricValue"] {{
             color: {PALETTE["text"]};
+            font-size: clamp(1.05rem, 1.38vw, 1.42rem);
             font-variant-numeric: tabular-nums;
             font-weight: 700;
             letter-spacing: -0.02em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
         }}
 
         /* Contenedores visuales para gráficos y tablas */
@@ -151,21 +183,24 @@ def inject_executive_styles() -> None:
             background-color: {PALETTE["surface"]};
             border: 1px solid {PALETTE["border"]};
             border-radius: 10px;
+            padding: 0.45rem 0.6rem;
         }}
 
-        /* Pestañas ejecutivas con estado activo claro */
+        /* Pestañas ejecutivas compactas con ajuste responsive */
         [data-baseweb="tab-list"] {{
-            gap: 0.35rem;
+            gap: 0.25rem;
+            flex-wrap: wrap;
             background-color: {PALETTE["surface"]};
             border: 1px solid {PALETTE["border"]};
             border-radius: 10px;
-            padding: 0.3rem;
-            margin-bottom: 0.5rem;
+            padding: 0.22rem;
+            margin-bottom: 0.35rem;
         }}
         [data-baseweb="tab"] {{
             border-radius: 8px;
-            padding: 0.5rem 0.95rem;
+            padding: 0.36rem 0.82rem;
             color: {PALETTE["muted"]};
+            font-size: 0.88rem;
             font-weight: 500;
             transition: background-color 0.15s ease, color 0.15s ease;
         }}
@@ -193,6 +228,30 @@ def inject_executive_styles() -> None:
             background-color: {PALETTE["surface"]};
             border: 1px solid {PALETTE["border"]};
             border-radius: 10px;
+        }}
+
+        /* Ajustes responsivos para pantallas medianas y móviles */
+        @media (max-width: 1280px) {{
+            [data-testid="stMetric"] {{
+                padding: 0.5rem 0.7rem;
+            }}
+            [data-baseweb="tab"] {{
+                padding: 0.32rem 0.65rem;
+                font-size: 0.83rem;
+            }}
+        }}
+        @media (max-width: 768px) {{
+            [data-testid="stVerticalBlockBorderWrapper"] {{
+                padding: 0.35rem 0.45rem;
+            }}
+            [data-baseweb="tab-list"] {{
+                gap: 0.2rem;
+                padding: 0.2rem;
+            }}
+            [data-baseweb="tab"] {{
+                padding: 0.3rem 0.55rem;
+                font-size: 0.8rem;
+            }}
         }}
         </style>
         """
@@ -259,43 +318,44 @@ def apply_executive_plotly_layout(
     fig: go.Figure,
     title: str,
     *,
-    height: int = 410,
+    height: int = 380,
     show_legend: bool = False,
     legend_top_left: bool = False,
     margin: dict[str, int] | None = None,
 ) -> go.Figure:
-    """Aplica la plantilla visual ejecutiva Dark Mode a cualquier figura Plotly."""
-    resolved_margin = margin or dict(l=16, r=20, t=58 if legend_top_left else 48, b=24)
+    """Aplica la plantilla visual ejecutiva Dark Mode y autoajuste a cualquier figura Plotly."""
+    resolved_margin = margin or dict(l=12, r=16, t=50 if legend_top_left else 40, b=16)
     legend_cfg = (
         dict(
             orientation="h",
             yanchor="bottom",
-            y=1.03,
+            y=1.02,
             xanchor="left",
             x=0,
             bgcolor="rgba(0,0,0,0)",
-            font=dict(size=12, color=PALETTE["text_soft"]),
+            font=dict(size=11, color=PALETTE["text_soft"]),
             title_text="",
         )
         if legend_top_left
         else dict(
             bgcolor="rgba(0,0,0,0)",
-            font=dict(size=12, color=PALETTE["text_soft"]),
+            font=dict(size=11, color=PALETTE["text_soft"]),
             title_text="",
         )
     )
 
     fig.update_layout(
         template="plotly_dark",
+        autosize=True,
         title=dict(
             text=title,
             x=0,
             xanchor="left",
-            font=dict(size=15, color=PALETTE["text"], family=FONT_FAMILY),
+            font=dict(size=14, color=PALETTE["text"], family=FONT_FAMILY),
         ),
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family=FONT_FAMILY, size=12, color=PALETTE["text_soft"]),
+        font=dict(family=FONT_FAMILY, size=11, color=PALETTE["text_soft"]),
         height=height,
         margin=resolved_margin,
         showlegend=show_legend,
@@ -310,15 +370,16 @@ def apply_executive_plotly_layout(
         gridcolor=PALETTE["grid"],
         linecolor=PALETTE["border_strong"],
         zeroline=False,
-        tickfont=dict(color=PALETTE["muted"], size=11),
-        title_font=dict(color=PALETTE["text_soft"], size=12),
+        tickfont=dict(color=PALETTE["muted"], size=10),
+        title_font=dict(color=PALETTE["text_soft"], size=11),
     )
     fig.update_yaxes(
         gridcolor=PALETTE["grid"],
         linecolor=PALETTE["border_strong"],
         zeroline=False,
-        tickfont=dict(color=PALETTE["muted"], size=11),
-        title_font=dict(color=PALETTE["text_soft"], size=12),
+        automargin=True,
+        tickfont=dict(color=PALETTE["muted"], size=10),
+        title_font=dict(color=PALETTE["text_soft"], size=11),
     )
     return fig
 
@@ -496,6 +557,9 @@ def render_sidebar_controls(
                     st.session_state["etl_success_message"] = f"ETL actualizado en {report['duration_seconds']:.2f} s."
                     st.rerun()
 
+    with st.sidebar:
+        render_methodology_expander()
+
     return selected_years, selected_states, selected_statuses, selected_categories
 
 
@@ -545,44 +609,43 @@ def apply_seller_filters(df_sellers: pd.DataFrame, states: list[str]) -> pd.Data
 
 
 def render_kpi_row(kpis: dict[str, float | int]) -> None:
-    """Renderiza los 5 KPIs principales en tarjetas `st.metric` con jerarquía visual."""
-    with st.container(key="kpi_row_primary"):
-        col1, col2, col3, col4, col5 = st.columns(5, gap="medium")
-        col1.metric(
-            "Facturación total",
-            format_brl(float(kpis["facturacion_total"])),
-            border=True,
-            height="stretch",
-            help="Pagos de pedidos no cancelados ni marcados como no disponibles.",
-        )
-        col2.metric(
-            "Total de pedidos",
-            format_int(int(kpis["total_pedidos"])),
-            border=True,
-            height="stretch",
-            help="Conteo único de pedidos (`order_id`) tras aplicar filtros.",
-        )
-        col3.metric(
-            "Ticket medio (AOV)",
-            format_brl(float(kpis["ticket_medio"])),
-            border=True,
-            height="stretch",
-            help="Facturación entre pedidos no cancelados ni no disponibles.",
-        )
-        col4.metric(
-            "% Entregas con retraso",
-            f"{float(kpis['pct_retraso']):.2f} %",
-            border=True,
-            height="stretch",
-            help="Pedidos entregados después de la fecha estimada sobre el total entregado con fechas completas.",
-        )
-        col5.metric(
-            "Reseña media",
-            f"{float(kpis['review_score_medio']):.2f} / 5,0",
-            border=True,
-            height="stretch",
-            help="Promedio ponderado por `num_reviews` sobre pedidos evaluados.",
-        )
+    """Renderiza los 5 KPIs principales en una cuadrícula responsive `st.grid`."""
+    kpi_grid = st.grid(5, min_column_width=165, gap="small", key="kpi_row_primary")
+    kpi_grid.metric(
+        "Facturación total",
+        format_brl(float(kpis["facturacion_total"])),
+        border=True,
+        height="stretch",
+        help="Pagos de pedidos no cancelados ni marcados como no disponibles.",
+    )
+    kpi_grid.metric(
+        "Total de pedidos",
+        format_int(int(kpis["total_pedidos"])),
+        border=True,
+        height="stretch",
+        help="Conteo único de pedidos (`order_id`) tras aplicar filtros.",
+    )
+    kpi_grid.metric(
+        "Ticket medio (AOV)",
+        format_brl(float(kpis["ticket_medio"])),
+        border=True,
+        height="stretch",
+        help="Facturación entre pedidos no cancelados ni no disponibles.",
+    )
+    kpi_grid.metric(
+        "% Entregas con retraso",
+        f"{float(kpis['pct_retraso']):.2f} %",
+        border=True,
+        height="stretch",
+        help="Pedidos entregados después de la fecha estimada sobre el total entregado con fechas completas.",
+    )
+    kpi_grid.metric(
+        "Reseña media",
+        f"{float(kpis['review_score_medio']):.2f} / 5,0",
+        border=True,
+        height="stretch",
+        help="Promedio ponderado por `num_reviews` sobre pedidos evaluados.",
+    )
 
 
 def render_methodology_expander() -> None:
@@ -621,15 +684,14 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
     gasto_medio_cliente = float(gasto_series.mean())
     gasto_mediana_cliente = float(gasto_series.median())
 
-    with st.container(key="kpi_row_clients"):
-        c1, c2, c3 = st.columns(3, gap="medium")
-        c1.metric("Clientes únicos", format_int(total_clientes), border=True, height="stretch")
-        c2.metric("Tasa de recurrencia", f"{tasa_recurrencia:.2f} %", border=True, height="stretch")
-        c3.metric("Gasto medio acumulado", format_brl(gasto_medio_cliente), border=True, height="stretch")
+    clients_kpi_grid = st.grid(3, min_column_width=170, gap="small", key="kpi_row_clients")
+    clients_kpi_grid.metric("Clientes únicos", format_int(total_clientes), border=True, height="stretch")
+    clients_kpi_grid.metric("Tasa de recurrencia", f"{tasa_recurrencia:.2f} %", border=True, height="stretch")
+    clients_kpi_grid.metric("Gasto medio acumulado", format_brl(gasto_medio_cliente), border=True, height="stretch")
 
-    left, right = st.columns(2, gap="medium")
-    with left:
-        with st.container(border=True):
+    charts_grid = st.grid(2, min_column_width=360, gap="small")
+    with charts_grid.cell():
+        with st.container(border=True, height="stretch"):
             rec_df = pd.DataFrame(
                 {
                     "Segmento": ["Compra única (1 pedido)", "Recurrente (>1 pedido)"],
@@ -652,7 +714,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             fig_rec.update_traces(
                 textposition="inside",
                 textinfo="percent",
-                textfont=dict(size=12, color=PALETTE["text"]),
+                textfont=dict(size=11, color=PALETTE["text"]),
                 marker=dict(line=dict(color=PALETTE["surface"], width=2)),
                 hovertemplate=(
                     "<b>%{label}</b><br>Clientes: %{customdata[0]}<br>Participación: %{percent:.2%}<extra></extra>"
@@ -661,7 +723,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             apply_executive_plotly_layout(
                 fig_rec,
                 "Clientes únicos vs recurrentes",
-                height=400,
+                height=355,
                 show_legend=True,
                 legend_top_left=True,
             )
@@ -678,7 +740,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
                         xref="paper",
                         yref="paper",
                         showarrow=False,
-                        font=dict(size=17, color=PALETTE["text"], family=FONT_FAMILY),
+                        font=dict(size=16, color=PALETTE["text"], family=FONT_FAMILY),
                     )
                 ]
             )
@@ -690,8 +752,8 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
                 alt="Distribución de clientes únicos frente a clientes recurrentes",
             )
 
-    with right:
-        with st.container(border=True):
+    with charts_grid.cell():
+        with st.container(border=True, height="stretch"):
             gasto_p99 = float(gasto_series.quantile(0.99)) if total_clientes > 10 else float(gasto_series.max())
             df_hist = df_clients[gasto_series <= max(gasto_p99, 1.0)]
             fig_hist = px.histogram(
@@ -710,7 +772,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
             apply_executive_plotly_layout(
                 fig_hist,
                 "Distribución de gasto acumulado por cliente (hasta P99)",
-                height=400,
+                height=355,
             )
             fig_hist.update_layout(yaxis_title="Número de clientes", bargap=0.06)
 
@@ -789,9 +851,9 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
         .round(2)
     )
 
-    col_bar, col_map = st.columns(2, gap="medium")
-    with col_bar:
-        with st.container(border=True):
+    geo_grid = st.grid(3, min_column_width=305, gap="small")
+    with geo_grid.cell():
+        with st.container(border=True, height="stretch"):
             top_states = state_summary.head(15).sort_values("facturacion", ascending=True).copy()
             top_states["facturacion_short"] = top_states["facturacion"].astype(float).map(format_brl_compact)
             top_states["facturacion_brl"] = top_states["facturacion"].astype(float).map(format_brl)
@@ -816,7 +878,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             fig_states.update_traces(
                 textposition="outside",
                 cliponaxis=False,
-                textfont=dict(size=11, color=PALETTE["text_soft"]),
+                textfont=dict(size=10, color=PALETTE["text_soft"]),
                 hovertemplate=(
                     "<b>Estado: %{y}</b><br>"
                     "Facturación: %{customdata[1]}<br>"
@@ -828,17 +890,17 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             apply_executive_plotly_layout(
                 fig_states,
                 "Top 15 estados (UF) por facturación",
-                height=440,
-                margin=dict(l=16, r=72, t=48, b=24),
+                height=410,
+                margin=dict(l=8, r=56, t=42, b=16),
             )
-            fig_states.update_xaxes(range=[0, max(max_state_rev * 1.22, 1.0)])
-            fig_states.update_yaxes(showgrid=False)
+            fig_states.update_xaxes(range=[0, max(max_state_rev * 1.24, 1.0)])
+            fig_states.update_yaxes(showgrid=False, title_text="")
             fig_states.update_coloraxes(
                 colorbar=dict(
-                    title="% Retraso",
-                    thickness=12,
-                    len=0.75,
-                    tickfont=dict(color=PALETTE["muted"], size=10),
+                    title="% Ret.",
+                    thickness=10,
+                    len=0.68,
+                    tickfont=dict(color=PALETTE["muted"], size=9),
                 )
             )
             st.plotly_chart(
@@ -849,8 +911,8 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
                 alt="Top 15 estados brasileños por facturación coloreados por porcentaje de retraso",
             )
 
-    with col_map:
-        with st.container(border=True):
+    with geo_grid.cell():
+        with st.container(border=True, height="stretch"):
             map_df = state_summary.copy()
             map_df["estado_nombre"] = map_df["customer_state"].map(
                 lambda uf: BRAZIL_UF_COORDS.get(uf, (uf, None, None))[0]
@@ -872,7 +934,7 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
                 hover_name="estado_nombre",
                 custom_data=["customer_state", "pedidos_fmt", "facturacion_brl", "pct_retraso_fmt"],
                 color_continuous_scale=["#1E3A8A", "#2563EB", "#3B82F6", "#38BDF8", "#7DD3FC"],
-                size_max=40,
+                size_max=34,
             )
             fig_map.update_traces(
                 marker=dict(line=dict(color=PALETTE["bg"], width=1.2), opacity=0.9),
@@ -906,15 +968,15 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
             apply_executive_plotly_layout(
                 fig_map,
                 "Mapa de Brasil: facturación por estado (UF)",
-                height=440,
-                margin=dict(l=8, r=8, t=48, b=8),
+                height=410,
+                margin=dict(l=6, r=6, t=42, b=6),
             )
             fig_map.update_coloraxes(
                 colorbar=dict(
-                    title="Facturación",
-                    thickness=12,
-                    len=0.75,
-                    tickfont=dict(color=PALETTE["muted"], size=10),
+                    title="R$",
+                    thickness=10,
+                    len=0.68,
+                    tickfont=dict(color=PALETTE["muted"], size=9),
                 )
             )
             st.plotly_chart(
@@ -925,53 +987,56 @@ def render_geography_tab(df_orders: pd.DataFrame) -> None:
                 alt="Mapa de burbujas de Brasil en modo oscuro con facturación por estado",
             )
 
-    with st.container(border=True):
-        city_summary = (
-            orders_geo.groupby(["customer_city", "customer_state"], as_index=False)
-            .agg(facturacion=("facturacion", "sum"), pedidos=("order_id", "count"))
-            .sort_values("facturacion", ascending=False)
-            .head(15)
-        )
-        city_summary["ciudad_uf"] = (
-            city_summary["customer_city"].map(format_city_title) + " (" + city_summary["customer_state"] + ")"
-        )
-        city_plot = city_summary.sort_values("facturacion", ascending=True).copy()
-        city_plot["facturacion_short"] = city_plot["facturacion"].astype(float).map(format_brl_compact)
-        city_plot["facturacion_brl"] = city_plot["facturacion"].astype(float).map(format_brl)
-        city_plot["pedidos_fmt"] = city_plot["pedidos"].astype(int).map(format_int)
+    with geo_grid.cell():
+        with st.container(border=True, height="stretch"):
+            city_summary = (
+                orders_geo.groupby(["customer_city", "customer_state"], as_index=False)
+                .agg(facturacion=("facturacion", "sum"), pedidos=("order_id", "count"))
+                .sort_values("facturacion", ascending=False)
+                .head(15)
+            )
+            city_summary["ciudad_uf"] = (
+                city_summary["customer_city"].map(format_city_title) + " (" + city_summary["customer_state"] + ")"
+            )
+            city_plot = city_summary.sort_values("facturacion", ascending=True).copy()
+            city_plot["facturacion_short"] = city_plot["facturacion"].astype(float).map(format_brl_compact)
+            city_plot["facturacion_brl"] = city_plot["facturacion"].astype(float).map(format_brl)
+            city_plot["pedidos_fmt"] = city_plot["pedidos"].astype(int).map(format_int)
 
-        fig_cities = px.bar(
-            city_plot,
-            x="facturacion",
-            y="ciudad_uf",
-            orientation="h",
-            text="facturacion_short",
-            custom_data=["pedidos_fmt", "facturacion_brl"],
-            labels={"facturacion": "Facturación (R$)", "ciudad_uf": "Ciudad (UF)"},
-            color_discrete_sequence=[PALETTE["primary"]],
-        )
-        fig_cities.update_traces(
-            textposition="outside",
-            cliponaxis=False,
-            textfont=dict(size=11, color=PALETTE["text_soft"]),
-            hovertemplate=("<b>%{y}</b><br>Facturación: %{customdata[1]}<br>Pedidos: %{customdata[0]}<extra></extra>"),
-        )
-        max_city_rev = float(city_plot["facturacion"].max()) if not city_plot.empty else 1.0
-        apply_executive_plotly_layout(
-            fig_cities,
-            "Top 15 ciudades por facturación",
-            height=430,
-            margin=dict(l=16, r=84, t=48, b=24),
-        )
-        fig_cities.update_xaxes(range=[0, max(max_city_rev * 1.18, 1.0)])
-        fig_cities.update_yaxes(showgrid=False)
-        st.plotly_chart(
-            fig_cities,
-            width="stretch",
-            theme=None,
-            config=PLOTLY_CONFIG,
-            alt="Top 15 ciudades brasileñas por facturación con etiquetas directas",
-        )
+            fig_cities = px.bar(
+                city_plot,
+                x="facturacion",
+                y="ciudad_uf",
+                orientation="h",
+                text="facturacion_short",
+                custom_data=["pedidos_fmt", "facturacion_brl"],
+                labels={"facturacion": "Facturación (R$)", "ciudad_uf": "Ciudad (UF)"},
+                color_discrete_sequence=[PALETTE["primary"]],
+            )
+            fig_cities.update_traces(
+                textposition="outside",
+                cliponaxis=False,
+                textfont=dict(size=10, color=PALETTE["text_soft"]),
+                hovertemplate=(
+                    "<b>%{y}</b><br>Facturación: %{customdata[1]}<br>Pedidos: %{customdata[0]}<extra></extra>"
+                ),
+            )
+            max_city_rev = float(city_plot["facturacion"].max()) if not city_plot.empty else 1.0
+            apply_executive_plotly_layout(
+                fig_cities,
+                "Top 15 ciudades por facturación",
+                height=410,
+                margin=dict(l=8, r=62, t=42, b=16),
+            )
+            fig_cities.update_xaxes(range=[0, max(max_city_rev * 1.24, 1.0)])
+            fig_cities.update_yaxes(showgrid=False, title_text="")
+            st.plotly_chart(
+                fig_cities,
+                width="stretch",
+                theme=None,
+                config=PLOTLY_CONFIG,
+                alt="Top 15 ciudades brasileñas por facturación con etiquetas directas",
+            )
 
 
 def render_time_tab(df_orders: pd.DataFrame) -> None:
@@ -991,124 +1056,137 @@ def render_time_tab(df_orders: pd.DataFrame) -> None:
     monthly_orders["facturacion_brl"] = monthly_orders["facturacion"].astype(float).map(format_brl)
     monthly_orders["pedidos_fmt"] = monthly_orders["pedidos"].astype(int).map(format_int)
 
-    with st.container(border=True):
-        fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
-        fig_trend.add_trace(
-            go.Bar(
-                x=monthly_orders["mes_compra"],
-                y=monthly_orders["facturacion"],
-                name="Facturación (R$)",
-                marker=dict(color=PALETTE["primary"], line=dict(width=0)),
-                opacity=0.74,
-                customdata=monthly_orders[["facturacion_brl"]],
-                hovertemplate="Mes: %{x}<br>Facturación: %{customdata[0]}<extra></extra>",
-            ),
-            secondary_y=False,
-        )
-        fig_trend.add_trace(
-            go.Scatter(
-                x=monthly_orders["mes_compra"],
-                y=monthly_orders["pedidos"],
-                name="Total pedidos",
-                mode="lines+markers",
-                line=dict(color=PALETTE["emerald"], width=2.8, shape="spline"),
-                marker=dict(size=6, color=PALETTE["emerald"], line=dict(color=PALETTE["bg"], width=1.2)),
-                customdata=monthly_orders[["pedidos_fmt"]],
-                hovertemplate="Mes: %{x}<br>Pedidos: %{customdata[0]}<extra></extra>",
-            ),
-            secondary_y=True,
-        )
-        apply_executive_plotly_layout(
-            fig_trend,
-            "Evolución mensual de facturación y volumen de pedidos",
-            height=410,
-            show_legend=True,
-            legend_top_left=True,
-        )
-        fig_trend.update_layout(xaxis_title="Mes de compra", hovermode="x unified")
-        fig_trend.update_yaxes(title_text="Facturación (R$)", secondary_y=False)
-        fig_trend.update_yaxes(title_text="Pedidos", secondary_y=True, showgrid=False)
-        st.plotly_chart(
-            fig_trend,
-            width="stretch",
-            theme=None,
-            config=PLOTLY_CONFIG,
-            alt="Serie temporal mensual de facturación en barras y volumen de pedidos en línea suavizada",
-        )
+    time_grid = st.grid(2, min_column_width=400, gap="small")
+    with time_grid.cell():
+        with st.container(border=True, height="stretch"):
+            fig_trend = make_subplots(specs=[[{"secondary_y": True}]])
+            fig_trend.add_trace(
+                go.Bar(
+                    x=monthly_orders["mes_compra"],
+                    y=monthly_orders["facturacion"],
+                    name="Facturación (R$)",
+                    marker=dict(color=PALETTE["primary"], line=dict(width=0)),
+                    opacity=0.74,
+                    customdata=monthly_orders[["facturacion_brl"]],
+                    hovertemplate="Mes: %{x}<br>Facturación: %{customdata[0]}<extra></extra>",
+                ),
+                secondary_y=False,
+            )
+            fig_trend.add_trace(
+                go.Scatter(
+                    x=monthly_orders["mes_compra"],
+                    y=monthly_orders["pedidos"],
+                    name="Total pedidos",
+                    mode="lines+markers",
+                    line=dict(color=PALETTE["emerald"], width=2.8, shape="spline"),
+                    marker=dict(size=6, color=PALETTE["emerald"], line=dict(color=PALETTE["bg"], width=1.2)),
+                    customdata=monthly_orders[["pedidos_fmt"]],
+                    hovertemplate="Mes: %{x}<br>Pedidos: %{customdata[0]}<extra></extra>",
+                ),
+                secondary_y=True,
+            )
+            apply_executive_plotly_layout(
+                fig_trend,
+                "Evolución mensual de facturación y volumen de pedidos",
+                height=410,
+                show_legend=True,
+                legend_top_left=True,
+            )
+            fig_trend.update_layout(xaxis_title="Mes de compra", hovermode="x unified")
+            fig_trend.update_yaxes(title_text="Facturación (R$)", secondary_y=False)
+            fig_trend.update_yaxes(title_text="Pedidos", secondary_y=True, showgrid=False)
+            st.plotly_chart(
+                fig_trend,
+                width="stretch",
+                theme=None,
+                config=PLOTLY_CONFIG,
+                alt="Serie temporal mensual de facturación en barras y volumen de pedidos en línea suavizada",
+            )
 
-    if delivered_only.empty:
-        st.info(
-            "No hay pedidos entregados con fechas completas para calcular retrasos mensuales.", icon=":material/info:"
-        )
-        return
+    with time_grid.cell():
+        with st.container(border=True, height="stretch"):
+            if delivered_only.empty:
+                st.info(
+                    "No hay pedidos entregados con fechas completas para calcular retrasos mensuales.",
+                    icon=":material/info:",
+                )
+            else:
+                monthly_delay = (
+                    delivered_only.groupby("mes_compra", as_index=False)
+                    .agg(
+                        pedidos_entregados=("order_id", "count"),
+                        retrasados=("es_retraso", "sum"),
+                        dias_entrega_real_medio=("dias_entrega_real", "mean"),
+                    )
+                    .sort_values("mes_compra")
+                )
+                monthly_delay["pct_retraso"] = (
+                    monthly_delay["retrasados"] / monthly_delay["pedidos_entregados"] * 100.0
+                ).round(2)
+                monthly_delay["pct_retraso_fmt"] = monthly_delay["pct_retraso"].astype(float).map(format_pct)
+                monthly_delay["entregados_fmt"] = monthly_delay["pedidos_entregados"].astype(int).map(format_int)
 
-    monthly_delay = (
-        delivered_only.groupby("mes_compra", as_index=False)
-        .agg(
-            pedidos_entregados=("order_id", "count"),
-            retrasados=("es_retraso", "sum"),
-            dias_entrega_real_medio=("dias_entrega_real", "mean"),
-        )
-        .sort_values("mes_compra")
-    )
-    monthly_delay["pct_retraso"] = (monthly_delay["retrasados"] / monthly_delay["pedidos_entregados"] * 100.0).round(2)
-    monthly_delay["pct_retraso_fmt"] = monthly_delay["pct_retraso"].astype(float).map(format_pct)
-    monthly_delay["entregados_fmt"] = monthly_delay["pedidos_entregados"].astype(int).map(format_int)
-
-    with st.container(border=True):
-        fig_delay = make_subplots(specs=[[{"secondary_y": True}]])
-        fig_delay.add_trace(
-            go.Scatter(
-                x=monthly_delay["mes_compra"],
-                y=monthly_delay["pct_retraso"],
-                name="% Entregas con retraso",
-                mode="lines+markers",
-                line=dict(color=PALETTE["coral"], width=2.8, shape="spline"),
-                marker=dict(size=6, color=PALETTE["coral"], line=dict(color=PALETTE["bg"], width=1.2)),
-                fill="tozeroy",
-                fillcolor="rgba(239, 68, 68, 0.08)",
-                customdata=monthly_delay[["pct_retraso_fmt", "entregados_fmt"]],
-                hovertemplate="Mes: %{x}<br>Retraso: %{customdata[0]} (%{customdata[1]} entregados)<extra></extra>",
-            ),
-            secondary_y=False,
-        )
-        fig_delay.add_trace(
-            go.Scatter(
-                x=monthly_delay["mes_compra"],
-                y=monthly_delay["dias_entrega_real_medio"],
-                name="Días entrega media",
-                mode="lines+markers",
-                line=dict(color=PALETTE["amber"], width=2.4, dash="dot", shape="spline"),
-                marker=dict(size=5, color=PALETTE["amber"], line=dict(color=PALETTE["bg"], width=1)),
-                hovertemplate="Mes: %{x}<br>Entrega media: %{y:.2f} días<extra></extra>",
-            ),
-            secondary_y=True,
-        )
-        apply_executive_plotly_layout(
-            fig_delay,
-            "Tendencia mensual de retrasos y tiempo medio de entrega",
-            height=410,
-            show_legend=True,
-            legend_top_left=True,
-        )
-        fig_delay.update_layout(xaxis_title="Mes de compra", hovermode="x unified")
-        fig_delay.update_yaxes(title_text="% Retraso", secondary_y=False)
-        fig_delay.update_yaxes(title_text="Días de entrega reales", secondary_y=True, showgrid=False)
-        st.plotly_chart(
-            fig_delay,
-            width="stretch",
-            theme=None,
-            config=PLOTLY_CONFIG,
-            alt="Tendencia mensual del porcentaje de entregas con retraso y días medios de entrega",
-        )
+                fig_delay = make_subplots(specs=[[{"secondary_y": True}]])
+                fig_delay.add_trace(
+                    go.Scatter(
+                        x=monthly_delay["mes_compra"],
+                        y=monthly_delay["pct_retraso"],
+                        name="% Entregas con retraso",
+                        mode="lines+markers",
+                        line=dict(color=PALETTE["coral"], width=2.8, shape="spline"),
+                        marker=dict(size=6, color=PALETTE["coral"], line=dict(color=PALETTE["bg"], width=1.2)),
+                        fill="tozeroy",
+                        fillcolor="rgba(239, 68, 68, 0.08)",
+                        customdata=monthly_delay[["pct_retraso_fmt", "entregados_fmt"]],
+                        hovertemplate=(
+                            "Mes: %{x}<br>Retraso: %{customdata[0]} (%{customdata[1]} entregados)<extra></extra>"
+                        ),
+                    ),
+                    secondary_y=False,
+                )
+                fig_delay.add_trace(
+                    go.Scatter(
+                        x=monthly_delay["mes_compra"],
+                        y=monthly_delay["dias_entrega_real_medio"],
+                        name="Días entrega media",
+                        mode="lines+markers",
+                        line=dict(color=PALETTE["amber"], width=2.4, dash="dot", shape="spline"),
+                        marker=dict(size=5, color=PALETTE["amber"], line=dict(color=PALETTE["bg"], width=1)),
+                        hovertemplate="Mes: %{x}<br>Entrega media: %{y:.2f} días<extra></extra>",
+                    ),
+                    secondary_y=True,
+                )
+                apply_executive_plotly_layout(
+                    fig_delay,
+                    "Tendencia mensual de retrasos y tiempo medio de entrega",
+                    height=410,
+                    show_legend=True,
+                    legend_top_left=True,
+                )
+                fig_delay.update_layout(xaxis_title="Mes de compra", hovermode="x unified")
+                fig_delay.update_yaxes(title_text="% Retraso", secondary_y=False)
+                fig_delay.update_yaxes(title_text="Días de entrega reales", secondary_y=True, showgrid=False)
+                st.plotly_chart(
+                    fig_delay,
+                    width="stretch",
+                    theme=None,
+                    config=PLOTLY_CONFIG,
+                    alt="Tendencia mensual del porcentaje de entregas con retraso y días medios de entrega",
+                )
 
 
 def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.DataFrame) -> None:
     """Renderiza el eje 4: categorías de producto y vendedores clave."""
-    col_cat, col_sel = st.columns(2, gap="medium")
+    active_sellers = (
+        df_sellers[df_sellers["num_pedidos"] >= 5].dropna(subset=["pct_entregas_retraso"]).copy()
+        if not df_sellers.empty
+        else pd.DataFrame()
+    )
+    has_scatter = not active_sellers.empty
+    sellers_grid = st.grid(3 if has_scatter else 2, min_column_width=305 if has_scatter else 340, gap="small")
 
-    with col_cat:
-        with st.container(border=True):
+    with sellers_grid.cell():
+        with st.container(border=True, height="stretch"):
             if df_products.empty:
                 st.info("No hay productos para la selección de categorías actual.", icon=":material/info:")
             else:
@@ -1147,7 +1225,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 fig_cat.update_traces(
                     textposition="outside",
                     cliponaxis=False,
-                    textfont=dict(size=11, color=PALETTE["text_soft"]),
+                    textfont=dict(size=10, color=PALETTE["text_soft"]),
                     hovertemplate=(
                         "<b>%{customdata[0]}</b><br>"
                         "Ingresos: %{customdata[1]}<br>"
@@ -1159,13 +1237,14 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 apply_executive_plotly_layout(
                     fig_cat,
                     "Top 15 categorías por ingresos de producto",
-                    height=450,
-                    margin=dict(l=16, r=80, t=48, b=24),
+                    height=410,
+                    margin=dict(l=8, r=58, t=42, b=16),
                 )
                 fig_cat.update_xaxes(range=[0, max(max_cat_rev * 1.24, 1.0)])
                 # Mantiene `categoria_en` como valor interno (compatibilidad de tests) y muestra Title Case sin `_`
                 fig_cat.update_yaxes(
                     showgrid=False,
+                    title_text="",
                     tickmode="array",
                     tickvals=cat_plot["categoria_en"].tolist(),
                     ticktext=cat_plot["categoria_label"].tolist(),
@@ -1173,9 +1252,9 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 fig_cat.update_coloraxes(
                     colorbar=dict(
                         title="Reseña",
-                        thickness=12,
-                        len=0.75,
-                        tickfont=dict(color=PALETTE["muted"], size=10),
+                        thickness=10,
+                        len=0.68,
+                        tickfont=dict(color=PALETTE["muted"], size=9),
                     )
                 )
                 st.plotly_chart(
@@ -1186,8 +1265,8 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     alt="Top 15 categorías por ingresos de producto coloreadas por reseña media",
                 )
 
-    with col_sel:
-        with st.container(border=True):
+    with sellers_grid.cell():
+        with st.container(border=True, height="stretch"):
             if df_sellers.empty:
                 st.info("No hay vendedores para el filtro de Estado (UF) seleccionado.", icon=":material/info:")
             else:
@@ -1235,7 +1314,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 fig_sel.update_traces(
                     textposition="outside",
                     cliponaxis=False,
-                    textfont=dict(size=11, color=PALETTE["text_soft"]),
+                    textfont=dict(size=10, color=PALETTE["text_soft"]),
                     hovertemplate=(
                         "<b>ID: %{customdata[0]}</b><br>"
                         "Ubicación: %{customdata[1]} (%{customdata[2]})<br>"
@@ -1248,17 +1327,17 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 apply_executive_plotly_layout(
                     fig_sel,
                     "Top 15 vendedores por ingresos de producto",
-                    height=450,
-                    margin=dict(l=16, r=80, t=48, b=24),
+                    height=410,
+                    margin=dict(l=8, r=58, t=42, b=16),
                 )
                 fig_sel.update_xaxes(range=[0, max(max_sel_rev * 1.24, 1.0)])
-                fig_sel.update_yaxes(showgrid=False)
+                fig_sel.update_yaxes(showgrid=False, title_text="")
                 fig_sel.update_coloraxes(
                     colorbar=dict(
-                        title="% Retraso",
-                        thickness=12,
-                        len=0.75,
-                        tickfont=dict(color=PALETTE["muted"], size=10),
+                        title="% Ret.",
+                        thickness=10,
+                        len=0.68,
+                        tickfont=dict(color=PALETTE["muted"], size=9),
                     )
                 )
                 st.plotly_chart(
@@ -1269,10 +1348,9 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     alt="Top 15 vendedores por ingresos de producto con tooltip completo",
                 )
 
-    if not df_sellers.empty:
-        active_sellers = df_sellers[df_sellers["num_pedidos"] >= 5].dropna(subset=["pct_entregas_retraso"]).copy()
-        if not active_sellers.empty:
-            with st.container(border=True):
+    if has_scatter:
+        with sellers_grid.cell():
+            with st.container(border=True, height="stretch"):
                 active_sellers["ciudad_title"] = active_sellers["seller_city"].fillna("").map(format_city_title)
                 active_sellers["ingresos_brl"] = active_sellers["ingresos_productos"].astype(float).map(format_brl)
                 active_sellers["pedidos_fmt"] = active_sellers["num_pedidos"].astype(int).map(format_int)
@@ -1290,7 +1368,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     size="ingresos_productos",
                     color="review_score_medio",
                     color_continuous_scale=[PALETTE["coral"], PALETTE["amber"], PALETTE["emerald"]],
-                    size_max=34,
+                    size_max=30,
                     custom_data=[
                         "seller_id",
                         "ciudad_title",
@@ -1320,7 +1398,8 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 apply_executive_plotly_layout(
                     fig_scatter,
                     "Desempeño de vendedores (>= 5 pedidos): volumen vs % de retraso",
-                    height=440,
+                    height=410,
+                    margin=dict(l=10, r=14, t=42, b=16),
                 )
                 fig_scatter.add_hline(
                     y=avg_seller_delay,
@@ -1338,16 +1417,16 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                     xanchor="right",
                     yanchor="bottom",
                     yshift=6,
-                    font=dict(size=11, color=PALETTE["amber"], family=FONT_FAMILY),
+                    font=dict(size=10, color=PALETTE["amber"], family=FONT_FAMILY),
                     bgcolor="rgba(11, 15, 25, 0.80)",
                     borderpad=3,
                 )
                 fig_scatter.update_coloraxes(
                     colorbar=dict(
                         title="Reseña",
-                        thickness=12,
-                        len=0.75,
-                        tickfont=dict(color=PALETTE["muted"], size=10),
+                        thickness=10,
+                        len=0.68,
+                        tickfont=dict(color=PALETTE["muted"], size=9),
                     )
                 )
                 st.plotly_chart(
@@ -1534,6 +1613,7 @@ def render_summary_table_tab(
             summary_df,
             column_config=_build_summary_column_config(view_choice),
             width="stretch",
+            height=360,
             hide_index=True,
             alt=f"Tabla ejecutiva interactiva: {view_choice}",
         )
@@ -1581,7 +1661,6 @@ def main() -> None:
 
     kpis = compute_order_kpis(df_orders_filt)
     render_kpi_row(kpis)
-    render_methodology_expander()
 
     tab_clients, tab_geo, tab_time, tab_sellers, tab_table = st.tabs(
         [

@@ -338,3 +338,31 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno técnico en el dashboard (lee los 4 CSV reales en `output/`; MySQL local sigue detenido para re-ejecución en vivo de `python main.py`).
   - **Siguiente paso:** revisar visualmente en el navegador (`streamlit run dashboard/app.py`), hacer `git push` y abrir Pull Request hacia `main` si el usuario lo confirma.
+
+---
+
+## 12. Entrada #11 — 2026-12-06 (Ajuste responsive con `st.grid` y autoajuste al viewport sin scroll vertical)
+
+- **Fecha/Hora:** `2026-12-06 01:08` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Hacer el dashboard completamente responsive en distintos tamaños de pantalla y ajustar la distribución y alturas para que cada pestaña quepa en el viewport sin scroll vertical, manteniendo intactas la lógica de negocio, la calidad visual Dark Mode y los tests.
+- **Acciones realizadas:**
+  - Compactación de `.streamlit/config.toml`: `paddingTop = "0.5rem"`, `paddingBottom = "0.5rem"` (y `"0.5rem"`/`"0.75rem"` en `[theme.sidebar]`), escala de encabezados `headingFontSizes` y `metricValueFontSize = "1.45rem"`.
+  - Refactorización responsive de `dashboard/app.py`:
+    - Reemplazo de filas fijas por cuadrículas nativas `st.grid(...)` con `min_column_width` (`5` KPIs principales `165 px`, `3` sub-KPIs clientes `170 px`, `2` gráficos clientes `360 px`, `3` gráficos geografía `305 px`, `2` gráficos tiempo/logística `400 px` y `3`/`2` gráficos vendedores/categorías `305 px`/`340 px`).
+    - Reubicación de `render_methodology_expander()` en la barra lateral (`render_sidebar_controls`) y ajuste de CSS responsive (`max-width: 268px` en sidebar desktop, media queries `1280px`/`768px`, `flex-wrap: wrap` en `st.tabs`, cabecera y tarjetas KPI compactas).
+    - Activación de `autosize=True` y `automargin=True` en `apply_executive_plotly_layout`, alturas calibradas (`355`–`410 px`) y `height=360` con scroll interno en `st.dataframe`.
+  - Ampliación de `test_executive_dark_mode_charts_and_annotations` en `tests/test_pipeline.py` validando `autosize=True` y `height <= 420`.
+  - Actualización de `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-06.md` y esta Entrada #11.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK` (`24` en `test_pipeline`, `9` en `test_ci_audit`, `13` en `test_kanban_automation`, `2` en `test_sync_vault_kanban`)
+  - Runtime Agent API de Streamlit `1.67.0` (`--server.enableAgentApi=true` en `127.0.0.1:8765` sobre `output/*.csv` reales): `LOAD_1`, `INTERACT_2` (`Top Vendedores`) e `INTERACT_3` (`filter_states=["SP"]` + `Resumen por Categoría`) en `status: ready`, `0` warnings y `0` excepciones.
+- **Archivos creados/modificados:**
+  - Modificados (`6`): `.streamlit/config.toml`, `dashboard/app.py`, `tests/test_pipeline.py`, `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** rama `feat/rediseno-visual-dashboard-dark-mode` (PR `#69`), código y tests en verde (`48/48` tests).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno técnico en el dashboard.
+  - **Siguiente paso:** subir los cambios a `origin/feat/rediseno-visual-dashboard-dark-mode` (actualizando PR `#69`) y verificar en vivo en `http://localhost:8502`.
