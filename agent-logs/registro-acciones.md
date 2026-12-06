@@ -439,3 +439,34 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** si el usuario lo confirma, ejecutar `git push -u origin docs/mejora-readme-proyecto` y abrir Pull Request hacia `main`.
+
+---
+
+## 15. Entrada #14 — 2026-12-06 (Auditoría integral del proyecto y corrección de anomalías)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Revisar la totalidad del proyecto y corregir los fallos y anomalías encontrados en la rama `fix/auditoria-encoding-vault-kpis`.
+- **Hallazgos de la auditoría:**
+  - Test `test_missing_token_or_project_url_exits_zero_with_summary` fallaba en Windows con salida redirigida (`UnicodeEncodeError` cp1252 por `→`).
+  - `T-18`/`T-19` marcadas `done` por la sincronización del PR `#68` (issues `#40` y `#23` cerradas el `2026-12-05`) con todos sus criterios sin marcar; el MOC mostraba `22/22`.
+  - KPIs del dashboard con punto decimal (`6.77 %`, `4.09 / 5,0`) frente a la coma del resto.
+  - `requirements.txt` declaraba `streamlit>=1.51.0` aunque el dashboard usa `st.grid`.
+  - Menores: `DB_PASSWORD` recortado con `.strip()`, `cd.yml` con `contents: write` global y ejecución en cada sync del vault.
+- **Acciones realizadas:**
+  - Reabiertas las issues `#40` y `#23` (el Project las devuelve a `Ready`) y restaurado `estado: ready` en `T-18.md`, `T-19.md` y `MOC-Tareas-y-Kanban.md`.
+  - Nueva regla en `scripts/ci_audit.py`: una tarea `done` no puede tener checkboxes `- [ ]` pendientes (+1 test).
+  - `_configure_utf8_output()` en `kanban_automation.py` y `ci_audit.py`.
+  - `format_score` y `format_pct` en los KPIs y `separators=",."` en Plotly; tests actualizados.
+  - `streamlit>=1.67.0`, contraseña sin recortar en `src/config.py`, permisos mínimos y `paths-ignore` en `cd.yml`.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → `All checks passed!`
+  - `.venv\Scripts\ruff.exe format --check .` → `79 files already formatted`
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → `6/6` `[PASS]`
+  - `.venv\Scripts\python.exe -m unittest discover -s tests` (salida redirigida, sin `PYTHONIOENCODING`) → `Ran 49 tests`, `OK`
+  - AppTest de `dashboard/app.py` sobre `output/*.csv` reales → `0` excepciones, KPIs `6,77 %` y `4,09 / 5,0`.
+- **Pendiente no corregido:** `docs/presentacion.html` carga Chart.js y Lucide desde CDN sin `integrity` (SRI); la numeración de cabeceras de este registro va desplazada en una unidad (no se reescriben entradas previas).
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19` para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** revisar y fusionar el PR de `fix/auditoria-encoding-vault-kpis`; ejecutar `T-18` y `T-19` el `2026-12-08`.

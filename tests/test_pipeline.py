@@ -727,7 +727,7 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertFalse(at.exception)
 
                 # KPI global ponderado: (4.5*2 + 3.0*1 + 2.0*1) / 4 = 3.50
-                self.assertEqual(at.metric[4].value, "3.50 / 5,0")
+                self.assertEqual(at.metric[4].value, "3,50 / 5,0")
 
                 # Vista por defecto: "Resumen por Estado (UF)"
                 state_df = at.dataframe[0].value
@@ -787,7 +787,13 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertEqual(list(rows_by_uf["RJ"][1]), ["RJ", "1", "R$ 220,00", "100,00 %"])
 
     def test_visual_formatting_helpers(self) -> None:
-        from dashboard.app import format_brl_compact, format_category_label, format_city_title, format_pct
+        from dashboard.app import (
+            format_brl_compact,
+            format_category_label,
+            format_city_title,
+            format_pct,
+            format_score,
+        )
 
         self.assertEqual(format_city_title("sao paulo"), "Sao Paulo")
         self.assertEqual(format_city_title("rio de janeiro"), "Rio de Janeiro")
@@ -797,6 +803,7 @@ class TestStreamlitDashboard(unittest.TestCase):
         self.assertEqual(format_brl_compact(420_500.0), "R$ 420,5 mil")
         self.assertEqual(format_brl_compact(850.0), "R$ 850,00")
         self.assertEqual(format_pct(6.773), "6,77 %")
+        self.assertEqual(format_score(4.0912), "4,09 / 5,0")
 
     def test_executive_dark_mode_charts_and_annotations(self) -> None:
         datasets, _ = _build_synthetic_datasets()

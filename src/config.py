@@ -60,7 +60,8 @@ def get_config(env_path: Path | str | None = None) -> DatabaseConfig:
         host=os.environ["DB_HOST"].strip(),
         port=port,
         user=os.environ["DB_USER"].strip(),
-        password=os.environ["DB_PASSWORD"].strip(),
+        # La contraseña no se recorta: los espacios al inicio o al final pueden formar parte de ella
+        password=os.environ["DB_PASSWORD"],
         database=os.environ["DB_NAME"].strip(),
         output_dir=output_dir,
         queries_dir=queries_dir,

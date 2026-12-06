@@ -67,6 +67,7 @@ VALID_TASK_STATUSES = {"backlog", "ready", "in-progress", "in-review", "done"}
 WIKILINK_RE = re.compile(r"\[\[([^\]|#]+)(?:#[^\]|]+)?(?:\|[^\]]+)?\]\]")
 DAILY_FILE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\.md$")
 TASK_FILE_RE = re.compile(r"^T-\d{2}\.md$")
+UNCHECKED_BOX_RE = re.compile(r"^\s*[-*] \[ \]", re.MULTILINE)
 
 REQUIRED_VAULT_DOCS = (
     "AGENTS.md",
@@ -156,6 +157,12 @@ def audit_obsidian_vault(project_root: Path = PROJECT_ROOT) -> list[str]:
                 issues.append(
                     f"{rel}: desajuste de estado entre frontmatter ({fm_status!r}) "
                     f"y cuerpo ({body_status_match.group(1)!r})"
+                )
+            # Una tarea `done` no puede tener criterios de aceptación sin marcar (AGENTS.md §4)
+            pending_checks = len(UNCHECKED_BOX_RE.findall(body))
+            if fm_status == "done" and pending_checks:
+                issues.append(
+                    f"{rel}: 'estado' es 'done' pero tiene {pending_checks} criterios de aceptación sin marcar (- [ ])"
                 )
 
         if rel.startswith("02-Decisiones-ADR/ADR-"):
@@ -376,8 +383,17 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _configure_utf8_output() -> None:
+    """Fuerza UTF-8 en stdout/stderr: en Windows la salida redirigida usa cp1252 y rompe con acentos o '→'."""
+    for stream in (sys.stdout, sys.stderr):
+        reconfigure = getattr(stream, "reconfigure", None)
+        if reconfigure is not None:
+            reconfigure(encoding="utf-8")
+
+
 def main() -> int:
     """Ejecuta la auditoría e imprime el resultado."""
+    _configure_utf8_output()
     args = parse_args()
     checks, failures = run_audit()
 

@@ -2,5 +2,5 @@ pandas>=2.2.0
 sqlalchemy>=2.0.0
 mysql-connector-python>=8.4.0
 python-dotenv>=1.0.0
-streamlit>=1.51.0  # width="stretch" en st.plotly_chart requiere >=1.51
+streamlit>=1.67.0  # st.grid (layout responsive) y width="stretch"; versión mínima validada en local
 plotly>=5.24.0

@@ -295,6 +295,11 @@ def format_pct(value: float) -> str:
     return f"{value:.2f} %".replace(".", ",")
 
 
+def format_score(value: float) -> str:
+    """Formatea una reseña media sobre 5 con coma decimal (p. ej. `4,09 / 5,0`)."""
+    return f"{value:.2f}".replace(".", ",") + " / 5,0"
+
+
 def format_city_title(city: str) -> str:
     """Convierte nombres de ciudad en minúsculas a Title Case respetando preposiciones."""
     words = str(city).strip().split()
@@ -347,6 +352,8 @@ def apply_executive_plotly_layout(
     fig.update_layout(
         template="plotly_dark",
         autosize=True,
+        # Coma decimal y punto de miles en ejes y tooltips, igual que las tarjetas KPI (es-ES / pt-BR)
+        separators=",.",
         title=dict(
             text=title,
             x=0,
@@ -634,14 +641,14 @@ def render_kpi_row(kpis: dict[str, float | int]) -> None:
     )
     kpi_grid.metric(
         "% Entregas con retraso",
-        f"{float(kpis['pct_retraso']):.2f} %",
+        format_pct(float(kpis["pct_retraso"])),
         border=True,
         height="stretch",
         help="Pedidos entregados después de la fecha estimada sobre el total entregado con fechas completas.",
     )
     kpi_grid.metric(
         "Reseña media",
-        f"{float(kpis['review_score_medio']):.2f} / 5,0",
+        format_score(float(kpis["review_score_medio"])),
         border=True,
         height="stretch",
         help="Promedio ponderado por `num_reviews` sobre pedidos evaluados.",
@@ -686,7 +693,7 @@ def render_clients_tab(df_clients: pd.DataFrame) -> None:
 
     clients_kpi_grid = st.grid(3, min_column_width=170, gap="small", key="kpi_row_clients")
     clients_kpi_grid.metric("Clientes únicos", format_int(total_clientes), border=True, height="stretch")
-    clients_kpi_grid.metric("Tasa de recurrencia", f"{tasa_recurrencia:.2f} %", border=True, height="stretch")
+    clients_kpi_grid.metric("Tasa de recurrencia", format_pct(tasa_recurrencia), border=True, height="stretch")
     clients_kpi_grid.metric("Gasto medio acumulado", format_brl(gasto_medio_cliente), border=True, height="stretch")
 
     charts_grid = st.grid(2, min_column_width=360, gap="small")
@@ -1357,7 +1364,7 @@ def render_sellers_categories_tab(df_products: pd.DataFrame, df_sellers: pd.Data
                 active_sellers["unidades_fmt"] = active_sellers["unidades_vendidas"].astype(int).map(format_int)
                 active_sellers["pct_retraso_fmt"] = active_sellers["pct_entregas_retraso"].astype(float).map(format_pct)
                 active_sellers["resena_fmt"] = active_sellers["review_score_medio"].map(
-                    lambda v: f"{float(v):.2f} / 5,0" if pd.notna(v) else "Sin reseñas"
+                    lambda v: format_score(float(v)) if pd.notna(v) else "Sin reseñas"
                 )
                 avg_seller_delay = float(active_sellers["pct_entregas_retraso"].mean())
 

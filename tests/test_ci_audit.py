@@ -93,6 +93,25 @@ class TestObsidianVaultAudit(unittest.TestCase):
             issues = audit_obsidian_vault(repo)
             self.assertTrue(any("desajuste de estado" in item for item in issues))
 
+    def test_done_task_with_unchecked_criteria_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = self._create_valid_vault_repo(Path(tmp))
+            t01 = repo / "obsidian-vault" / "03-Tareas" / "Fase-1-Setup" / "T-01.md"
+            t01.write_text(
+                "---\nid: T-01\ntipo: tarea\nestado: done\n---\n\n> **Estado:** `done` · OK\n\n"
+                "- [x] Criterio cumplido\n- [ ] Criterio pendiente\n",
+                encoding="utf-8",
+            )
+            issues = audit_obsidian_vault(repo)
+            self.assertTrue(any("criterios de aceptación sin marcar" in item for item in issues))
+
+            t01.write_text(
+                "---\nid: T-01\ntipo: tarea\nestado: ready\n---\n\n> **Estado:** `ready` · OK\n\n"
+                "- [ ] Criterio pendiente\n",
+                encoding="utf-8",
+            )
+            self.assertEqual(audit_obsidian_vault(repo), [])
+
     def test_real_repository_vault_audit_passes(self) -> None:
         self.assertEqual(audit_obsidian_vault(PROJECT_ROOT), [])
 
