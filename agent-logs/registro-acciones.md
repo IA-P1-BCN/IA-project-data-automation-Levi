@@ -338,3 +338,55 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno técnico en el dashboard (lee los 4 CSV reales en `output/`; MySQL local sigue detenido para re-ejecución en vivo de `python main.py`).
   - **Siguiente paso:** revisar visualmente en el navegador (`streamlit run dashboard/app.py`), hacer `git push` y abrir Pull Request hacia `main` si el usuario lo confirma.
+
+---
+
+## 12. Entrada #11 — 2026-12-06 (Ajuste responsive con `st.grid` y autoajuste al viewport sin scroll vertical)
+
+- **Fecha/Hora:** `2026-12-06 01:08` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Hacer el dashboard completamente responsive en distintos tamaños de pantalla y ajustar la distribución y alturas para que cada pestaña quepa en el viewport sin scroll vertical, manteniendo intactas la lógica de negocio, la calidad visual Dark Mode y los tests.
+- **Acciones realizadas:**
+  - Compactación de `.streamlit/config.toml`: `paddingTop = "0.5rem"`, `paddingBottom = "0.5rem"` (y `"0.5rem"`/`"0.75rem"` en `[theme.sidebar]`), escala de encabezados `headingFontSizes` y `metricValueFontSize = "1.45rem"`.
+  - Refactorización responsive de `dashboard/app.py`:
+    - Reemplazo de filas fijas por cuadrículas nativas `st.grid(...)` con `min_column_width` (`5` KPIs principales `165 px`, `3` sub-KPIs clientes `170 px`, `2` gráficos clientes `360 px`, `3` gráficos geografía `305 px`, `2` gráficos tiempo/logística `400 px` y `3`/`2` gráficos vendedores/categorías `305 px`/`340 px`).
+    - Reubicación de `render_methodology_expander()` en la barra lateral (`render_sidebar_controls`) y ajuste de CSS responsive (`max-width: 268px` en sidebar desktop, media queries `1280px`/`768px`, `flex-wrap: wrap` en `st.tabs`, cabecera y tarjetas KPI compactas).
+    - Activación de `autosize=True` y `automargin=True` en `apply_executive_plotly_layout`, alturas calibradas (`355`–`410 px`) y `height=360` con scroll interno en `st.dataframe`.
+  - Ampliación de `test_executive_dark_mode_charts_and_annotations` en `tests/test_pipeline.py` validando `autosize=True` y `height <= 420`.
+  - Actualización de `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-06.md` y esta Entrada #11.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK` (`24` en `test_pipeline`, `9` en `test_ci_audit`, `13` en `test_kanban_automation`, `2` en `test_sync_vault_kanban`)
+  - Runtime Agent API de Streamlit `1.67.0` (`--server.enableAgentApi=true` en `127.0.0.1:8765` sobre `output/*.csv` reales): `LOAD_1`, `INTERACT_2` (`Top Vendedores`) e `INTERACT_3` (`filter_states=["SP"]` + `Resumen por Categoría`) en `status: ready`, `0` warnings y `0` excepciones.
+- **Archivos creados/modificados:**
+  - Modificados (`6`): `.streamlit/config.toml`, `dashboard/app.py`, `tests/test_pipeline.py`, `obsidian-vault/01-Arquitectura-y-Conocimiento/Dashboard-Streamlit.md`, `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md`.
+- **Estado del proyecto:** rama `feat/rediseno-visual-dashboard-dark-mode` (PR `#69`), código y tests en verde (`48/48` tests).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno técnico en el dashboard.
+  - **Siguiente paso:** subir los cambios a `origin/feat/rediseno-visual-dashboard-dark-mode` (actualizando PR `#69`) y verificar en vivo en `http://localhost:8502`.
+
+---
+
+## 13. Entrada #12 — 2026-12-06 (Limpieza de ramas fusionadas y migración de cambios responsive a rama limpia)
+
+- **Fecha/Hora:** `2026-12-06 01:41` (corte oficial del proyecto: `2026-12-06`; entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Agente ejecutor (`Antigravity`)
+- **Objetivo:** Realizar limpieza de ramas ya fusionadas, sincronizar `main` local con `origin/main` (`a0dc388`, PRs `#69` y `#70`), migrar el commit responsive sin fusionar (`8c902ad`) desde `feat/rediseno-visual-dashboard-dark-mode` a una rama limpia creada desde `main`, abrir su Pull Request y eliminar la rama antigua en local y `origin`.
+- **Acciones realizadas:**
+  - Auditoría de ramas locales y remotas en GitHub: confirmadas `0` ramas adicionales ya fusionadas pendientes de borrar (`delete_branch_on_merge: true` eliminó automáticamente las de PRs anteriores) y detectado `8c902ad` sin fusionar sobre `feat/rediseno-visual-dashboard-dark-mode` tras fusionarse el PR `#69` solo con `7e543d0`.
+  - Sincronización `git fetch --prune origin` y avance rápido (`--ff-only`) de `main` local hasta `a0dc388` (incorporando PRs `#69` y `#70`).
+  - Creación de la rama `feat/dashboard-responsive-st-grid` desde `main` (`a0dc388`) y migración mediante `git cherry-pick 8c902ad` (`13ae314`), resolviendo automáticamente `obsidian-vault/04-Dailies/2026-12-06.md` preservando `- hoy` y el bloque `<!-- AUTO-ACTIVITY:START -->...<!-- AUTO-ACTIVITY:END -->`.
+  - Actualización de `obsidian-vault/04-Dailies/2026-12-06.md` y registro de esta Entrada #12 en `agent-logs/registro-acciones.md`, dejando lista la publicación de la rama, la apertura del PR hacia `main` y la eliminación de `feat/rediseno-visual-dashboard-dark-mode` en local y `origin`.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → exit `0` (`All checks passed!`)
+  - `.venv\Scripts\ruff.exe format --check .` → exit `0` (`79 files already formatted`)
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → exit `0` (`6/6` `[PASS]`: `55` notas YAML unificadas, `0` wikilinks rotos, `0` secretos)
+  - `.venv\Scripts\python.exe -m unittest discover -s tests -v` → exit `0`, `Ran 48 tests`, `OK`
+- **Archivos creados/modificados:**
+  - Modificados (`2` en este commit de cierre): `obsidian-vault/04-Dailies/2026-12-06.md`, `agent-logs/registro-acciones.md` (adicionales al cherry-pick `13ae314` desde `8c902ad`).
+- **Estado del proyecto:** `main` sincronizada en `a0dc388`, rama limpia `feat/dashboard-responsive-st-grid` lista para PR hacia `main`, `20/22` tareas `done` (`64,0 h`), `2` `ready` (`T-18` y `T-19` para `2026-12-08`).
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** revisar/fusionar el nuevo PR de `feat/dashboard-responsive-st-grid` en `main` tras los checks de CI y completar `T-18` y `T-19` antes del `2026-12-08 23:59`.

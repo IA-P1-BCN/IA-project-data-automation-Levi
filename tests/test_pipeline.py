@@ -822,6 +822,8 @@ class TestStreamlitDashboard(unittest.TestCase):
                 for fig in figures:
                     self.assertEqual(fig.layout.paper_bgcolor, "rgba(0,0,0,0)")
                     self.assertEqual(fig.layout.plot_bgcolor, "rgba(0,0,0,0)")
+                    self.assertTrue(fig.layout.autosize)
+                    self.assertLessEqual(fig.layout.height, 420)
                     titles[fig.layout.title.text] = fig
 
                 # Mapa Dark Mode

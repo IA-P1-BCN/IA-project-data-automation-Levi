@@ -43,33 +43,27 @@ En `render_sidebar_controls()` se renderizan 4 `st.multiselect` (vacío = todos 
 
 ## Tema Dark Mode, jerarquía CSS y plantilla Plotly
 
-- **Tema nativo (`.streamlit/config.toml`):** configura la paleta Dark Mode (`backgroundColor = "#0B0F19"`, `secondaryBackgroundColor = "#111827"`, `primaryColor = "#3B82F6"`, `textColor = "#F1F5F9"`, `borderColor = "#1F2937"`), fuente `Inter`, bordes redondeados (`10px`) y colores dedicados para barra lateral (`[theme.sidebar]`) y tablas.
-- **CSS personalizado (`inject_executive_styles` vía `st.html`):** encapsula tarjetas KPI (`.st-key-kpi_row_primary`, `.st-key-kpi_row_clients`), aplica `font-variant-numeric: tabular-nums`, estiliza el estado activo de las pestañas (`st.tabs`) y diferencia la profundidad entre fondo y tarjetas.
-- **Notas metodológicas compactas (`render_methodology_expander`):** agrupa las notas de granularidad y alcance de filtros dentro de un `st.expander` discreto para despejar el panel principal.
-- **Plantilla común Plotly (`apply_executive_plotly_layout`):** aplica `template="plotly_dark"`, fondos transparentes (`rgba(0,0,0,0)`), cuadrícula sutil `#1F2937`, `hoverlabel` oscuro, `theme=None` y `PLOTLY_CONFIG = {"displayModeBar": False, "responsive": True}` en todos los `st.plotly_chart(..., alt=...)`.
+- **Tema nativo (`.streamlit/config.toml`):** configura la paleta Dark Mode (`backgroundColor = "#0B0F19"`, `secondaryBackgroundColor = "#111827"`, `primaryColor = "#3B82F6"`, `textColor = "#F1F5F9"`, `borderColor = "#1F2937"`), fuente `Inter`, bordes redondeados (`10px`), padding compacto (`paddingTop = "0.5rem"`, `paddingBottom = "0.5rem"`) y colores dedicados para barra lateral (`[theme.sidebar]`) y tablas.
+- **CSS personalizado y responsive (`inject_executive_styles` vía `st.html`):** encapsula tarjetas KPI (`.st-key-kpi_row_primary`, `.st-key-kpi_row_clients`), aplica `font-variant-numeric: tabular-nums`, media queries para portátil/tablet/móvil (`1280px` / `768px`), pestañas `st.tabs` compactas con `flex-wrap` y barra lateral ajustada (`max-width: 268px`).
+- **Notas metodológicas en barra lateral (`render_methodology_expander`):** ubicadas al final de `render_sidebar_controls()` dentro de un `st.expander` discreto para despejar el viewport principal y evitar scroll vertical.
+- **Plantilla común Plotly (`apply_executive_plotly_layout`):** aplica `template="plotly_dark"`, `autosize=True`, fondos transparentes (`rgba(0,0,0,0)`), cuadrícula sutil `#1F2937`, `automargin=True`, `hoverlabel` oscuro, `theme=None` y `PLOTLY_CONFIG = {"displayModeBar": False, "responsive": True}` en todos los `st.plotly_chart(..., alt=...)`.
 
-## Panel KPI y los 4 ejes + pestañas Plotly
+## Panel KPI y los 4 ejes + pestañas Plotly (layout `st.grid` sin scroll)
 
-Encabezado ejecutivo con 5 tarjetas `st.metric(..., border=True, height="stretch")` (`render_kpi_row`, ver fórmulas en [[KPIs-y-Formulas]]) y 5 pestañas (`st.tabs` con iconos Material Symbols):
+Encabezado ejecutivo compacto con 5 tarjetas `st.metric(..., border=True, height="stretch")` dentro de `st.grid(5, min_column_width=165)` (`render_kpi_row`, ver fórmulas en [[KPIs-y-Formulas]]) y 5 pestañas (`st.tabs` con iconos Material Symbols), dimensionadas para caber en pantalla sin scroll vertical:
 
 1. **`Clientes` (`render_clients_tab`):**
-   - 3 métricas de segmento: `Clientes únicos`, `Tasa de recurrencia`, `Gasto medio acumulado`.
-   - Donut (`px.pie(..., hole=0.64)`) de `Compra única (1 pedido)` vs `Recurrente (>1 pedido)` con total y `%` de recurrencia en el centro del anillo y leyenda horizontal superior.
-   - Histograma (`px.histogram`, `nbins=35`) de `gasto_total` recortado al percentil 99 (`quantile(0.99)`) con líneas verticales punteadas (`add_vline`) para **Media** y **Mediana**.
+   - 3 métricas de segmento en `st.grid(3, min_column_width=170)`: `Clientes únicos`, `Tasa de recurrencia`, `Gasto medio acumulado`.
+   - 2 gráficos lado a lado en `st.grid(2, min_column_width=360)` (`height=355`): donut (`px.pie(..., hole=0.64)`) con total y `%` de recurrencia en el centro e histograma (`nbins=35`, P99) con líneas verticales punteadas (`add_vline`) para **Media** y **Mediana**.
 2. **`Geografía` (`render_geography_tab`):**
-   - Barra horizontal Top 15 estados UF por facturación coloreada por `% Retraso`, con etiquetas directas (`format_brl_compact`) al final de cada barra.
-   - **Extra P2:** Mapa interactivo de Brasil (`px.scatter_geo`) 100% offline sobre fondo oscuro (`geo.bgcolor="rgba(0,0,0,0)"`, `landcolor="#1E293B"`, `lakecolor="#0B0F19"`, `subunitcolor="#334155"`) utilizando `BRAZIL_UF_COORDS` y tooltip BRL (`format_brl`).
-   - Barra horizontal Top 15 ciudades (`ciudad_uf`) en Title Case (`format_city_title`) con etiquetas directas.
+   - Los 3 gráficos dispuestos en una cuadrícula responsive `st.grid(3, min_column_width=305)` (`height=410`): Top 15 estados UF con etiquetas directas (`format_brl_compact`), mapa interactivo de Brasil (`px.scatter_geo`) 100% offline sobre fondo oscuro (`geo.bgcolor="rgba(0,0,0,0)"`, `landcolor="#1E293B"`, `lakecolor="#0B0F19"`, `subunitcolor="#334155"`) con tooltip BRL, y Top 15 ciudades (`ciudad_uf`) en Title Case (`format_city_title`).
 3. **`Tiempo y Logística` (`render_time_tab`):**
-   - Gráfico combinado con doble eje Y (`make_subplots` con `secondary_y=True`): barras de `Facturación (R$)` + línea suavizada (`shape="spline"`) de `Total pedidos` por `mes_compra`, leyenda horizontal arriba a la izquierda.
-   - Segundo gráfico combinado de doble eje Y sobre pedidos entregados con fechas completas: líneas `spline` de `% Entregas con retraso` vs `Días entrega media`.
+   - 2 gráficos combinados lado a lado en `st.grid(2, min_column_width=400)` (`height=410`) con `make_subplots(secondary_y=True)`, líneas suavizadas (`shape="spline"`) y leyenda horizontal arriba a la izquierda: facturación vs volumen de pedidos y `% Entregas con retraso` vs `Días entrega media`.
 4. **`Vendedores y Categorías` (`render_sellers_categories_tab`):**
-   - Top 15 categorías por `ingresos_productos` coloreadas por `review_score_medio`, mostrando etiquetas limpias sin `_` (`format_category_label` en Title Case) mediante `ticktext` y conservando `categoria_en` como valor de eje.
-   - Top 15 vendedores (`seller_id[:8] + (UF)`) por `ingresos_productos` coloreados por `pct_entregas_retraso`, con tooltip enriquecido (ID completo, ciudad, UF, facturación, pedidos, unidades y `%` retraso).
-   - Dispersión (`px.scatter`) de vendedores activos (`num_pedidos >= 5`): opacidad `0.72`, `size_max=34` y línea horizontal de referencia (`add_hline`) con el promedio de `%` de retraso.
+   - Cuadrícula responsive `st.grid(3, min_column_width=305)` (o `2` si no hay scatter activo, `height=410`): Top 15 categorías con `ticktext` limpio sin `_` (`format_category_label`), Top 15 vendedores con tooltip completo (ID, ciudad, UF, facturación, pedidos, unidades y `%` retraso) y dispersión (`px.scatter`, `size_max=30`, opacidad `0.72`) con línea promedio de retraso (`add_hline`).
 5. **`Tabla Resumen` (`render_summary_table_tab` — Extra P2):**
    - Selector `summary_view_selector` con 4 vistas: `Resumen por Estado (UF)`, `Resumen por Categoría`, `Top Vendedores` (top 500) y `Detalle de Pedidos (muestra hasta 5.000 filas)`.
-   - Tabla interactiva `st.dataframe(..., column_config=_build_summary_column_config(...), hide_index=True)` con encabezados en español, formato `R$ %,.2f`, separadores de miles `%,d` y `ProgressColumn` en reseñas y `% Retraso`, más descarga directa en CSV UTF-8 (`st.download_button`).
+   - Tabla interactiva `st.dataframe(..., height=360, column_config=_build_summary_column_config(...), hide_index=True)` con scroll interno, encabezados en español, formato `R$ %,.2f`, separadores `%,d` y `ProgressColumn` en reseñas y `% Retraso`, más descarga directa en CSV UTF-8 (`st.download_button`).
 
 ## Automatización desde la interfaz (Extra P2)
 
