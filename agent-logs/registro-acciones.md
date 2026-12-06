@@ -521,3 +521,52 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR de `fix/higiene-log-y-engine-dashboard` y comprobar que la sincronización posterior añade los PRs `#79`/`#80` al daily.
+
+---
+
+## 19. Entrada #18 — 2026-12-06 (Revisión de calidad y corrección de la presentación HTML)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Verificar que `docs/presentacion.html` tiene calidad profesional para explicar el proyecto y corregir los fallos en la rama `docs/presentacion-correcciones-calidad`.
+- **Hallazgos:**
+  - Sin conexión, los 4 gráficos (Chart.js por CDN) quedaban vacíos y los iconos Lucide se veían como cajas vacías.
+  - La pestaña «Salida: python main.py» mostraba una salida que el programa no produce (`[OK]`, `[SUCCESS]`).
+  - Cifras desactualizadas o mezcladas: `+1,45M` registros (real `1.550.922`), `48` tests (real `50`), `7.423` pedidos en noviembre de 2017 con un `+63 %` calculado sobre `7.544`, `71` categorías (el filtro muestra `74`), «Relanzar ETL» y `utf8mb4_unicode_ci` (el cargador solo fija `utf8mb4`).
+  - Comillas invertidas visibles en 12 textos, SQL cortado en `1366×768` y afirmaciones exageradas.
+- **Acciones realizadas:**
+  - Gráficos SVG nativos con tooltip propio (sin dependencias), redibujados con `ResizeObserver`; clase `no-icons` cuando Lucide no carga.
+  - Salida real de `main.py` (formato de `_print_summary` con los datos de la ejecución del `2026-12-03`), extracto SQL compacto y cifras/etiquetas corregidas; `README.md` actualizado (`50` pruebas, gráficos SVG).
+  - Daily `2026-12-06` actualizado sin tocar `AUTO-ACTIVITY`.
+- **Verificaciones ejecutadas:**
+  - Navegador integrado sin red a `1366×768`: `4` gráficos SVG renderizados, simulador de grano y selector de ejes operativos, SQL sin scroll, `0` errores de consola.
+  - Ruff, `scripts/ci_audit.py` y `unittest` (ver PR).
+- **Pendiente:** la cifra del JOIN directo (`R$ 20.171.178,87`, ~26 %) no se pudo comprobar (MySQL detenido y sin consulta reproducible en el repositorio); confirmarla en la validación final del `2026-12-08`.
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` para `2026-12-08`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR de `docs/presentacion-correcciones-calidad` y ensayar la presentación sin conexión.
+
+---
+
+## 20. Entrada #19 — 2026-12-06 (Medición real de la trampa del grano contra MySQL local)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Comprobar contra la base real la cifra del JOIN directo de la presentación y corregir la codificación de la diapositiva 3 (rama `docs/presentacion-correcciones-calidad`).
+- **Contexto operativo:** MySQL `8.0.46` es una instalación portable en `%LOCALAPPDATA%\olist-mysql` (sin servicio de Windows ni entrada en `PATH`); el usuario lo arrancó con `mysqld.exe --defaults-file=...\my.ini --console` y verificó `99.441` pedidos.
+- **Hallazgos:**
+  - `R$ 20.171.178,87` no corresponde a ningún cruce reproducible. Medido con importes `DECIMAL(14, 2)`: `orders × order_items × order_payments` = `R$ 20.308.134,71` (`+26,86 %`); con `LEFT JOIN order_reviews` = `R$ 20.416.842,54` (`+27,53 %`).
+  - `my.ini` y el esquema `olist` usan `utf8mb4_unicode_ci`: el cambio anterior de la diapositiva 3 a `utf8mb4` era incorrecto.
+- **Acciones realizadas:**
+  - Nuevo `scripts/medir_trampa_grano.py` (solo lectura) para reproducir la medición.
+  - Presentación: gráfico, simulador, notas del ponente y pie con la fuente usan `R$ 20,31M` / `+26,9 %`; restaurado `utf8mb4_unicode_ci`.
+  - Nota [[Grano-y-Trampa-del-Grano]] y daily `2026-12-06` actualizados.
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\python.exe scripts/medir_trampa_grano.py` contra MySQL local → cifras anteriores.
+  - Navegador integrado (`1366×768`): diapositiva 4 con `R$ 20,31M` y `+26,9 %`.
+  - Ruff, `scripts/ci_audit.py` y `unittest` (ver PR `#83`).
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` para `2026-12-08`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR `#83`; apagar MySQL con `mysqladmin shutdown` al terminar la sesión.

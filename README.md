@@ -141,7 +141,7 @@ El dashboard vive en [`dashboard/app.py`](dashboard/app.py) (documentado en [`da
 
 ### Presentación web ejecutiva (`docs/presentacion.html`)
 
-El repositorio incluye además [`docs/presentacion.html`](docs/presentacion.html), una presentación HTML5/CSS3/JS autocontenida de **12 diapositivas** con estética Dark Mode, gráficos **Chart.js 4.4.7**, simulador interactivo de la Trampa del Grano (~26 %), visor de código (`queries/entregas_retrasos.sql`, `src/olist_ETL.py`, salida CLI), vista general (`G`), notas del ponente (`N`), pantalla completa (`F`) y exportación PDF.
+El repositorio incluye además [`docs/presentacion.html`](docs/presentacion.html), una presentación HTML5/CSS3/JS autocontenida de **12 diapositivas** con estética Dark Mode, gráficos **SVG nativos sin dependencias externas** (funcionan sin conexión y al exportar a PDF), simulador interactivo de la Trampa del Grano (~26 %), visor de código (`queries/entregas_retrasos.sql`, `src/olist_ETL.py`, salida CLI), vista general (`G`), notas del ponente (`N`), pantalla completa (`F`) y exportación PDF.
 
 ---
 
@@ -265,7 +265,7 @@ streamlit run dashboard/app.py
 ```
 
 - **Auditoría determinista (`scripts/ci_audit.py`, 6 controles):** valida los `17` archivos obligatorios, reglas `.gitignore`, higiene de `git ls-files`, escaneo de credenciales (`gho_`, `ghp_`, `github_pat_`, claves AWS/privadas y `DB_PASSWORD=` real en texto/JSON), contratos `WITH`/anti-`order_payments` en SQL e integridad YAML/wikilinks de `obsidian-vault/` + `AGENTS.md`/`CLAUDE.md`.
-- **Suite QA (`tests/`, 48 pruebas):** cubre contratos SQL, seguridad de `DatabaseConfig`, detección de inflación ~26 %, rollback atómico `.tmp`/`.bak`, `REPEATABLE READ`, `AppTest` de Streamlit, auditoría del vault y automatización Kanban.
+- **Suite QA (`tests/`, 50 pruebas):** cubre contratos SQL, seguridad de `DatabaseConfig`, detección de inflación ~26 %, rollback atómico `.tmp`/`.bak`, `REPEATABLE READ`, `AppTest` de Streamlit, auditoría del vault y automatización Kanban.
 
 ### Workflows en `.github/workflows/` y GitHub Flow
 
