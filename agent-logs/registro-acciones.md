@@ -613,3 +613,19 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR; ensayar la demo y entregar (`T-19`) antes del `2026-12-08 23:59`.
+
+---
+
+## 23. Entrada #22 — 2026-12-06 (README: encendido y apagado de MySQL)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Documentar en el `README.md` cómo encender, comprobar y apagar el MySQL local portable (petición del usuario).
+- **Acciones realizadas:**
+  - Nuevo paso `### 3. Arrancar y apagar MySQL` en la sección 6 del `README.md`: `mysqld.exe --defaults-file=...my.ini --console`, comprobación con `mysql.exe -e` (y aviso de que `-e` sale al terminar), apagado con `mysqladmin.exe shutdown` y nota sobre el error «no se reconoce» (no está en el `PATH`). Pasos siguientes renumerados (`4` y `5`).
+  - `CREATE DATABASE` del README con `COLLATE utf8mb4_unicode_ci`, igual que `my.ini`.
+  - Añadido en la rama del PR `#87` para no generar conflictos en este registro ni en el daily.
+- **Verificaciones ejecutadas:** rutas de `mysqld.exe`, `mysql.exe` y `mysqladmin.exe` comprobadas en `%LOCALAPPDATA%\olist-mysql`; `scripts/ci_audit.py` superado.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR `#87`; ensayar la demo y entregar (`T-19`).
