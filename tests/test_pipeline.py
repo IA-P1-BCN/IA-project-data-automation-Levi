@@ -616,11 +616,12 @@ class TestStreamlitDashboard(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp_dir:
             output_dir = Path(tmp_dir)
             export_datasets_atomically(datasets, output_dir)
+            fake_engine = MagicMock()
 
             with (
                 patch.dict(os.environ, {"OUTPUT_DIR": str(output_dir)}),
                 patch("src.config.get_config", return_value=MagicMock()),
-                patch("src.config.get_engine", return_value=MagicMock()),
+                patch("src.config.get_engine", return_value=fake_engine),
                 patch("src.config.test_connection"),
                 patch("src.olist_ETL.run_etl", return_value={"duration_seconds": 1.5}),
             ):
@@ -632,6 +633,8 @@ class TestStreamlitDashboard(unittest.TestCase):
                 self.assertFalse(at.exception)
                 success_texts = [element.value for element in at.sidebar.success]
                 self.assertIn("ETL actualizado en 1.50 s.", success_texts)
+                # El pool de conexiones del Engine creado por el clic se cierra
+                fake_engine.dispose.assert_called_once()
 
     def test_state_filter_offers_states_that_only_have_sellers(self) -> None:
         datasets, _ = _build_synthetic_datasets()

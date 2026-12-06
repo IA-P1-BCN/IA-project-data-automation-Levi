@@ -442,7 +442,7 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 
 ---
 
-## 15. Entrada #14 — 2026-12-06 (Auditoría integral del proyecto y corrección de anomalías)
+## 16. Entrada #15 — 2026-12-06 (Auditoría integral del proyecto y corrección de anomalías)
 
 - **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
 - **Agente/Swarm:** Claude Code (Opus 5.5)
@@ -473,7 +473,7 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 
 ---
 
-## 16. Entrada #15 — 2026-12-06 (Regresión Kanban tras el PR #77 y vinculación de tareas solo por rama y título)
+## 17. Entrada #16 — 2026-12-06 (Regresión Kanban tras el PR #77 y vinculación de tareas solo por rama y título)
 
 - **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
 - **Agente/Swarm:** Claude Code (Opus 5.5)
@@ -494,3 +494,30 @@ Todo agente o swarm que trabaje en este repositorio **debe** cumplir obligatoria
 - **Próximos pasos / Bloqueos:**
   - **Bloqueos:** ninguno.
   - **Siguiente paso:** fusionar el PR de `fix/kanban-solo-rama-y-titulo`; comprobar que la siguiente sincronización del vault mantiene `ready` en ambas tareas.
+
+---
+
+## 18. Entrada #17 — 2026-12-06 (Revisión de errores, uso de Obsidian y corrección de detalles menores)
+
+- **Fecha/Hora:** `2026-12-06` (entrega límite: `2026-12-08 23:59`)
+- **Agente/Swarm:** Claude Code (Opus 5.5)
+- **Objetivo:** Revisar el proyecto en busca de errores, verificar que `obsidian-vault/` funciona como Segundo Cerebro y corregir los detalles encontrados en la rama `fix/higiene-log-y-engine-dashboard`.
+- **Hallazgos:**
+  - Sin errores bloqueantes: Ruff, `ci_audit.py`, `50` tests y los 4 workflows de `main` en verde; vault coherente (`22` fichas sincronizadas con el MOC y con las issues `#40`/`#23` abiertas).
+  - Cabecera duplicada `## 15. Entrada #14` en este registro.
+  - El botón «Re-ejecutar ETL» del dashboard creaba un `Engine` por clic sin cerrarlo.
+  - Ramas locales ya fusionadas y referencias remotas caducadas.
+  - El daily `2026-12-06` no recoge la fusión de los PRs `#79`/`#80` (condición de carrera: la sincronización se ejecutó antes de registrarse la actividad en la issue `#53`).
+- **Acciones realizadas:**
+  - Renumeradas las dos últimas cabeceras (`#15` y `#16`) sin cambiar su contenido.
+  - `engine.dispose()` en un bloque `finally` de `dashboard/app.py`; `test_rerun_etl_button_shows_success_message_after_rerun` comprueba la llamada.
+  - Borradas las ramas locales `docs/mejora-readme-proyecto`, `fix/auditoria-encoding-vault-kpis` y `fix/kanban-solo-rama-y-titulo`; `git fetch --prune`.
+  - Daily `2026-12-06` actualizado sin tocar `AUTO-ACTIVITY` (se completará en la próxima sincronización).
+- **Verificaciones ejecutadas:**
+  - `.venv\Scripts\ruff.exe check .` → `All checks passed!`; `ruff format --check .` → `79 files already formatted`
+  - `.venv\Scripts\python.exe scripts/ci_audit.py` → `6/6` `[PASS]`
+  - `.venv\Scripts\python.exe -m unittest discover -s tests` → `Ran 50 tests`, `OK`
+- **Estado del proyecto:** `20/22` tareas `done` (`64,0 h`), `2` `ready` para `2026-12-08`.
+- **Próximos pasos / Bloqueos:**
+  - **Bloqueos:** ninguno.
+  - **Siguiente paso:** fusionar el PR de `fix/higiene-log-y-engine-dashboard` y comprobar que la sincronización posterior añade los PRs `#79`/`#80` al daily.
